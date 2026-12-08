@@ -1,0 +1,13 @@
+{
+  "name": "groove-room",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "true",
+    "build": "node scripts/inject-backend-config.js",
+    "output_directory": "public"
+  },
+  "backend": {}
+}

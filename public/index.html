@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Groove Room — Hip-Hop Choreo Workshop · Dec 12</title>
+<meta name="description" content="The Groove Room hip-hop choreo workshop with Abhi. Saturday, December 12, 3:15–5:45 PM at All That Dance, Seattle. $20 per person, 20 spots.">
+<style>
+  :root {
+    --gold: #d9a441;
+    --gold-bright: #f0b93e;
+    --bg: #14100a;
+    --card: #1f1810;
+    --text: #f2ead8;
+    --muted: #b8ab90;
+    --line: #3a2f1e;
+    --venmo: #3d95ce;
+    --green: #4caf7d;
+    --amber: #e8a33d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
+  header { text-align: center; padding: 28px 0 8px; }
+  header h1 { margin: 0; font-size: 2rem; letter-spacing: .14em; color: var(--gold-bright); }
+  header p { margin: 6px 0 0; color: var(--muted); letter-spacing: .28em; font-size: .8rem; text-transform: uppercase; }
+  .poster { display: block; width: 100%; border-radius: 14px; margin: 18px 0; box-shadow: 0 8px 32px rgba(0,0,0,.55); }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px; margin: 16px 0;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 1.15rem; color: var(--gold-bright); }
+  .details { list-style: none; padding: 0; margin: 0; }
+  .details li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .details li:last-child { border-bottom: 0; }
+  .details b { color: var(--gold-bright); font-weight: 600; }
+  .pay-btn {
+    display: block; text-align: center; text-decoration: none;
+    background: var(--venmo); color: #fff; font-weight: 700; font-size: 1.15rem;
+    padding: 15px 20px; border-radius: 12px; margin: 12px 0 8px;
+  }
+  .pay-btn:active { opacity: .85; }
+  .fine { font-size: .85rem; color: var(--muted); }
+  .fine a { color: var(--gold-bright); }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input[type="text"] {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #14100a; color: var(--text); font-size: 1rem;
+  }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; font-weight: 500; }
+  .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--gold); }
+  button[type="submit"] {
+    width: 100%; padding: 14px; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--gold); color: #171204; font-weight: 700; font-size: 1.05rem;
+  }
+  button[type="submit"]:disabled { opacity: .5; cursor: default; }
+  #form-msg { margin-top: 10px; font-weight: 600; }
+  #form-msg.ok { color: var(--green); }
+  #form-msg.err { color: #e57373; }
+  .spots { font-size: 1.05rem; font-weight: 700; }
+  .spots b { color: var(--gold-bright); }
+  #rsvp-list { list-style: none; padding: 0; margin: 12px 0 0; }
+  #rsvp-list li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 2px; border-bottom: 1px solid var(--line);
+  }
+  #rsvp-list li:last-child { border-bottom: 0; }
+  .badge {
+    font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.paid { background: rgba(76,175,125,.18); color: var(--green); }
+  .badge.pending { background: rgba(232,163,61,.16); color: var(--amber); }
+  .bio-photo { width: 100%; max-width: 320px; border-radius: 12px; display: block; margin: 0 auto 14px; }
+  .bio h3 { color: var(--gold-bright); margin: 18px 0 6px; font-size: 1.05rem; }
+  .bio ul { margin: 6px 0; padding-left: 20px; }
+  .bio li { margin: 5px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .chips span {
+    border: 1px solid var(--gold); color: var(--gold-bright);
+    padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 600;
+  }
+  .bio a { color: var(--gold-bright); }
+  .video { width: 100%; aspect-ratio: 9 / 16; max-width: 360px; display: block; margin: 12px auto 0; border: 0; border-radius: 12px; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>THE GROOVE ROOM</h1>
+    <p>Hip-Hop Choreo Workshop</p>
+  </header>
+
+  <img class="poster" src="poster.webp" alt="The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle">
+
+  <section class="card">
+    <h2>The class</h2>
+    <ul class="details">
+      <li><b>When:</b> Saturday, December 12, 2026 · 3:15–5:45 PM</li>
+      <li><b>Where:</b> All That Dance, 3012 NE Blakeley St, Seattle</li>
+      <li><b>Song:</b> “Midnight Trap” by Club Crib and Lea Violet</li>
+      <li><b>Price:</b> $20 per person · limited to 20 spots</li>
+      <li><b>Level:</b> All levels welcome</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Pay $20 via Venmo</h2>
+    <p style="margin-top:0">Tap below — Venmo opens with the $20 and the note already filled in. Just confirm.</p>
+    <a class="pay-btn" href="https://venmo.com/abhi7cr?txn=pay&amp;amount=20&amp;note=Groove+Room+Dec+12">Pay $20 with Venmo</a>
+    <p class="fine">Paying to <b>@abhi7cr</b>. The prefilled link works on phones with the Venmo app — please check the amount ($20) and note (“Groove Room Dec 12”) before confirming. If the button only opens the profile, pay $20 to @abhi7cr manually: <a href="https://venmo.com/abhi7cr">venmo.com/abhi7cr</a>.</p>
+  </section>
+
+  <section class="card">
+    <h2>RSVP</h2>
+    <p class="spots"><span id="spots-left">…</span></p>
+    <form id="rsvp-form">
+      <label for="name">Your name</label>
+      <input type="text" id="name" name="name" required maxlength="80" placeholder="e.g. Priya S" autocomplete="name">
+      <label class="check"><input type="checkbox" id="paid" name="paid"> I’ve paid $20 via Venmo</label>
+      <button type="submit" id="submit-btn">Save my RSVP</button>
+      <p id="form-msg" role="status"></p>
+    </form>
+    <h3 style="margin:18px 0 4px; font-size:1rem; color:var(--gold-bright)">Who’s in</h3>
+    <ul id="rsvp-list"><li>Loading…</li></ul>
+    <p class="fine">Payment status here is self-reported — Venmo doesn’t confirm payments to this page automatically. Abhi checks paid names against his Venmo transactions.</p>
+  </section>
+
+  <section class="card bio">
+    <h2>About Abhi</h2>
+    <img class="bio-photo" src="https://raw.githubusercontent.com/abhi7cr/Abhi-Bio/main/IMG_4855.jpeg" alt="Abhi teaching a dance class">
+    <p><b>Abhi</b> — Dance Instructor &amp; Performer, Seattle.</p>
+    <ul>
+      <li>Former member of Twisters University Dance Team at College of Engineering, Guindy (Anna University), 2009–2011.</li>
+      <li>Multiple solo and team victories at inter-college level.</li>
+      <li>Performed at the IPL Cricket opening ceremony in Chennai.</li>
+      <li>Stage shows for Sean Paul, Akcent, and Flo Rida (India tours).</li>
+      <li>Professional Hip Hop Dance Instructor at Hip Hop India, Bangalore, 2012–2015.</li>
+      <li>Member of Graffitti Crew (India’s 1st HipHop dance crew) — <a href="https://www.facebook.com/share/1EgSakcbkW/?mibextid=wwXIfr">Facebook page</a>.</li>
+      <li>Teaching free dance classes at Amazon, 2024–present.</li>
+      <li>Trained in Hip Hop, House, Popping, and Locking.</li>
+      <li>Former school &amp; university soccer team player; zonal-level soccer &amp; freestyle solo winner.</li>
+    </ul>
+    <h3>Specialties</h3>
+    <div class="chips"><span>Hip Hop</span><span>House</span><span>Popping</span><span>Locking</span><span>Stage Performance</span><span>Competition Prep</span></div>
+    <h3>Freestyle</h3>
+    <iframe class="video" src="https://www.youtube.com/embed/rwEE7spP_5c" title="Abhi freestyle video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    <h3>Social &amp; contact</h3>
+    <p>Public Instagram: <a href="https://instagram.com/abhi7_cr">@abhi7_cr</a><br>
+    Private Instagram: <a href="https://instagram.com/abhi7cr">@abhi7cr</a></p>
+  </section>
+
+  <footer>The Groove Room · Dance classes, workshops &amp; 1:1 coaching in Seattle</footer>
+
+</div>
+
+<script src="backend-config.js"></script>
+<script>
+(function () {
+  // RSVPs live in the Amplify backend (Postgres table public.rsvps) via the
+  // Amplify data API (PostgREST). Requests carry only the publishable key,
+  // so they run as the `anon` role; the migration grants anon select + insert
+  // and the RLS policies allow exactly that. No sign-in needed.
+  var CAP = 20;
+  var API = (window.AMPLIFY_BACKEND_URL || '').replace(/\/$/, '');
+  var KEY = window.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '';
+  var listEl = document.getElementById('rsvp-list');
+  var spotsEl = document.getElementById('spots-left');
+  var msgEl = document.getElementById('form-msg');
+  var form = document.getElementById('rsvp-form');
+  var submitBtn = document.getElementById('submit-btn');
+
+  if (!API || !KEY) {
+    listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
+    spotsEl.textContent = '20 spots total';
+    submitBtn.disabled = true;
+    return;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  async function api(path, opts) {
+    var res = await fetch(API + path, Object.assign({
+      headers: { 'apikey': KEY, 'Content-Type': 'application/json' }
+    }, opts || {}));
+    var body = null;
+    try { body = await res.json(); } catch (e) { /* empty body */ }
+    if (!res.ok) {
+      var err = new Error('API ' + res.status);
+      err.status = res.status; err.body = body;
+      throw err;
+    }
+    return body;
+  }
+
+  async function loadList() {
+    var rows;
+    try {
+      rows = await api('/rest/rsvps?select=name,paid,created_at&order=created_at.asc');
+    } catch (e) {
+      listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
+      spotsEl.textContent = '20 spots total';
+      return [];
+    }
+    rows = rows || [];
+    var left = Math.max(0, CAP - rows.length);
+    spotsEl.innerHTML = '<b>' + left + ' of 20 spots left</b> · ' + rows.length + ' RSVP' + (rows.length === 1 ? '' : 's');
+    if (!rows.length) {
+      listEl.innerHTML = '<li>No RSVPs yet — be the first.</li>';
+    } else {
+      listEl.innerHTML = rows.map(function (r) {
+        return '<li><span>' + esc(r.name) + '</span>' +
+          '<span class="badge ' + (r.paid ? 'paid' : 'pending') + '">' + (r.paid ? 'Paid ✓' : 'Payment pending') + '</span></li>';
+      }).join('');
+    }
+    if (left <= 0) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Class is full';
+    }
+    return rows;
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var name = document.getElementById('name').value.trim();
+    var paid = document.getElementById('paid').checked;
+    if (!name) return;
+    submitBtn.disabled = true;
+    msgEl.className = '';
+    msgEl.textContent = 'Saving…';
+    try {
+      await api('/rest/rsvps', {
+        method: 'POST',
+        headers: { 'apikey': KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+        body: JSON.stringify({ name: name, paid: paid })
+      });
+    } catch (e) {
+      msgEl.className = 'err';
+      msgEl.textContent = 'Could not save your RSVP — please try again.';
+      submitBtn.disabled = false;
+      return;
+    }
+    msgEl.className = 'ok';
+    msgEl.textContent = 'You’re in! ' + (paid ? 'Thanks for paying — see you Dec 12.' : 'Please pay $20 via Venmo to lock your spot.');
+    form.reset();
+    submitBtn.disabled = false;
+    await loadList();
+  });
+
+  loadList();
+})();
+</script>
+</body>
+</html>
