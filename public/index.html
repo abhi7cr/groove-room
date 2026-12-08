@@ -62,6 +62,12 @@
     background: var(--gold); color: #171204; font-weight: 700; font-size: 1.05rem;
   }
   button[type="submit"]:disabled { opacity: .5; cursor: default; }
+  .cancel-btn {
+    width: 100%; padding: 12px; border-radius: 12px; cursor: pointer;
+    background: transparent; color: #e57373; font: inherit; font-weight: 600;
+    border: 1px solid #7a3b3b; margin-top: 10px;
+  }
+  .cancel-btn:disabled { opacity: .5; cursor: default; }
   .auth-btn {
     display: block; width: 100%; padding: 13px; border-radius: 12px; cursor: pointer;
     font-weight: 700; font-size: 1rem; margin: 8px 0; border: 1px solid var(--line);
@@ -156,6 +162,7 @@
         <label for="name">Your name</label>
         <input type="text" id="name" name="name" required maxlength="80" placeholder="e.g. Priya S" autocomplete="name">
         <button type="submit" id="submit-btn">Save my RSVP</button>
+        <button type="button" class="cancel-btn" id="cancel-btn" hidden>Cancel RSVP</button>
         <p id="form-msg" role="status"></p>
       </form>
       <h3 style="margin:18px 0 4px; font-size:1rem; color:var(--gold-bright)">Who’s in</h3>
@@ -621,6 +628,7 @@
   var signedinName = document.getElementById('signedin-name');
   var form = document.getElementById('rsvp-form');
   var submitBtn = document.getElementById('submit-btn');
+  var cancelBtn = document.getElementById('cancel-btn');
 
   // Create the client on every load: in token mode (deployed app) the
   // backend first sends the browser to the root page, and the client there
@@ -739,6 +747,7 @@
     document.getElementById('name').value = (ownRsvp && ownRsvp.name) || user.name || '';
     submitBtn.textContent = ownRsvp ? 'Update RSVP' : 'Save my RSVP';
     submitBtn.disabled = false;
+    cancelBtn.hidden = !ownRsvp;
     if (ownRsvp) {
       msgEl.className = 'ok';
       msgEl.textContent = 'You’re on the list for ' + cls.dateShort + ' — update below if anything changed.';
@@ -755,6 +764,7 @@
     signinBox.hidden = false;
     signedinBox.hidden = true;
     form.hidden = true;
+    cancelBtn.hidden = true;
   }
 
   async function refreshSession() {
@@ -821,6 +831,7 @@
     }
     msgEl.className = 'ok';
     ownRsvp = { name: name };
+    cancelBtn.hidden = false;
     var rows = await loadList();
     var idx = -1;
     rows.forEach(function (r, i) { if (r.user_id === user.id) idx = i; });
@@ -831,6 +842,27 @@
     }
     submitBtn.textContent = 'Update RSVP';
     submitBtn.disabled = false;
+  });
+
+  cancelBtn.addEventListener('click', async function () {
+    if (!user || !ownRsvp) return;
+    if (!window.confirm('Cancel your RSVP for ' + cls.dateShort + '?')) return;
+    cancelBtn.disabled = true;
+    var res = await backend.from('rsvps')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('class_slug', cls.slug);
+    if (res.error) {
+      msgEl.className = 'err';
+      msgEl.textContent = 'Couldn’t cancel — please try again.';
+      cancelBtn.disabled = false;
+      return;
+    }
+    cancelBtn.disabled = false;
+    await refreshSession();
+    await loadList();
+    msgEl.className = 'ok';
+    msgEl.textContent = 'RSVP cancelled. Hope to see you at a future workshop.';
   });
 
   // Session first (loadList branches on it: names only when signed in),

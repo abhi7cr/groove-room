@@ -28,7 +28,11 @@ When a class fills its cap (25), up to 5 more people can join the waitlist
 25 by `created_at` are in, the rest are waitlisted, and if someone cancels
 the next waitlisted person moves up automatically. The class page shows the
 waitlist under its own heading and tells a new joiner their position; the
-workshops list shows waitlist spots left once a class is full.
+workshops list shows waitlist spots left once a class is full. Cancelling:
+the RSVP form shows a Cancel RSVP button (with a confirm step) once you're
+on the list — it deletes your own row only
+(`migrations/20261208060000_allow_cancel_rsvp.sql` grants `authenticated`
+DELETE with an own-row policy); that's what frees a spot for the waitlist.
 
 ## Sign-in required to RSVP (Google / GitHub)
 
