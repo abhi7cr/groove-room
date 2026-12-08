@@ -175,14 +175,15 @@
 <script src="/backend-config.js"></script>
 <script>
 (function () {
-  // One unique URL per class: /dec-12, /dec-19, ... The first entry is the
-  // latest class and is what "/" shows. To add a class, add one entry here
-  // (newest first) — no backend change is needed per class.
+  // One unique URL per class: /midnight-trap-hip-hop, /<song>-<style>, ...
+  // The first entry is the latest class and is what "/" shows. To add a
+  // class, add one entry here (newest first) — no backend change is needed
+  // per class. The slug is the friendly name: song + dance style.
   // Amplify serves this same index.html for every class path (spa_fallback),
   // and the script below picks the class from the URL.
   var CLASSES = [
     {
-      slug: 'dec-12',
+      slug: 'midnight-trap-hip-hop',
       title: 'Hip-Hop Choreo Workshop',
       dateShort: 'Dec 12',
       when: 'Saturday, December 12, 2026 · 3:15–5:45 PM',

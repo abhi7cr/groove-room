@@ -6,8 +6,9 @@ Abhi's bio (from github.com/abhi7cr/Abhi-Bio).
 
 ## One URL per class
 
-Each class has its own URL and its own RSVP list: `/dec-12` for the Dec 12
-class, `/dec-19` for the next, and so on. `/` always shows the latest class.
+Each class has its own URL and its own RSVP list, named after the song and
+style: `/midnight-trap-hip-hop` for the Dec 12 hip-hop class, and so on.
+`/` always shows the latest class.
 Amplify serves the same `public/index.html` for every class path
 (`spa_fallback` in `amplify.jsonc`), and the page picks the class from the
 URL, so asset paths in the page are root-relative (`/poster.webp`).
