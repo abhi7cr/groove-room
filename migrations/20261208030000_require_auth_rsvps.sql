@@ -1,13 +1,23 @@
--- sign-in required to rsvp (google / github via amplify backend auth)
+-- sign-in required to rsvp (google via amplify backend auth)
 --
 -- Each RSVP row belongs to the signed-in user: user_id is auth.uid() (text,
 -- per the Amplify docs). The attendee list stays public to view (anon
 -- select); only a signed-in user can add a row, only for themselves, at most
 -- one per class, and only they can change their own row (to flip paid after
--- paying on Venmo). Assumes no anonymous RSVP rows exist yet — true while
--- the backend has never deployed.
+-- paying on Venmo).
+--
+-- NOTE: auth.uid() returns NULL in a migration session (no signed-in user),
+-- so the column can't be added NOT NULL with that default in one step while
+-- rows exist. The deployed table held only pre-login test rows, so this
+-- migration deletes them (clean slate — anyone re-RSVPs after signing in).
 alter table public.rsvps
-  add column if not exists user_id text not null default auth.uid();
+  add column if not exists user_id text;
+
+delete from public.rsvps where user_id is null;
+
+alter table public.rsvps
+  alter column user_id set not null,
+  alter column user_id set default auth.uid();
 
 create unique index if not exists rsvps_class_user_unique
   on public.rsvps (class_slug, user_id);
