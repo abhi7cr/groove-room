@@ -134,7 +134,7 @@
     <p id="page-subtitle">Hip-Hop Choreo Workshop</p>
   </header>
 
-  <nav class="site-nav"><a href="/workshops">Workshops</a> · <a href="/about">About</a></nav>
+  <nav class="site-nav"><a href="/">Home</a> · <a href="/workshops">Workshops</a> · <a href="/about">About</a></nav>
 
   <div id="class-page">
     <img class="poster" id="class-poster" src="/poster.webp" alt="The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle">
@@ -183,6 +183,20 @@
     </section>
   </div>
 
+  <div id="home-page" hidden>
+    <section class="card">
+      <h2>Welcome to The Groove Room</h2>
+      <p style="margin-top:0">Safe and fun space to explore various street dance styles including Hiphop, House and more 🙂</p>
+      <p style="margin-bottom:0"><a href="/workshops" style="color:var(--gold-bright)">See all workshops →</a> · <a href="/about" style="color:var(--gold-bright)">About →</a></p>
+    </section>
+    <section class="card" id="home-upcoming" hidden>
+      <h2>Next workshop</h2>
+      <img class="poster" id="home-poster" src="/poster.webp" alt="">
+      <p style="margin:0"><b id="home-class-title"></b> · <span id="home-class-when"></span></p>
+      <p style="margin:8px 0 0"><a id="home-class-link" href="/workshops" style="color:var(--gold-bright)">See details &amp; RSVP →</a></p>
+    </section>
+  </div>
+
   <div id="workshops-page" hidden>
     <section class="card">
       <h2>Upcoming workshops</h2>
@@ -205,7 +219,7 @@
 
   <div id="not-found" class="card" hidden>
     <h2>That class link isn’t valid</h2>
-    <p style="margin-bottom:0">This class may have passed or the link may be mistyped. <a href="/" style="color:var(--gold-bright)">See the latest class →</a></p>
+    <p style="margin-bottom:0">This class may have passed or the link may be mistyped. <a href="/" style="color:var(--gold-bright)">Back to home →</a></p>
   </div>
 
   <nav class="class-nav" id="class-nav" hidden></nav>
@@ -285,6 +299,7 @@
   // ("/workshops"), about ("/about"). A legacy "/<slug>" link shows the
   // class at its canonical "/workshops/<slug>" URL without reloading.
   var pageEl = document.getElementById('class-page');
+  var homeEl = document.getElementById('home-page');
   var workshopsEl = document.getElementById('workshops-page');
   var aboutEl = document.getElementById('about-page');
   var notFoundEl = document.getElementById('not-found');
@@ -293,9 +308,34 @@
   var subtitleEl = document.getElementById('page-subtitle');
 
   function showView(el) {
-    [pageEl, workshopsEl, aboutEl, notFoundEl].forEach(function (v) { v.hidden = v !== el; });
+    [pageEl, homeEl, workshopsEl, aboutEl, notFoundEl].forEach(function (v) { v.hidden = v !== el; });
     bioEl.hidden = !(el === pageEl || el === aboutEl);
     navEl.hidden = true;
+  }
+
+  // Next upcoming class (earliest date today or later), or null.
+  function nextUpcoming() {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var next = null;
+    CLASSES.forEach(function (c) {
+      if (new Date(c.date + 'T00:00:00') < today) return;
+      if (!next || c.date < next.date) next = c;
+    });
+    return next;
+  }
+
+  // Home page: tagline plus the next workshop.
+  function renderHome() {
+    var next = nextUpcoming();
+    var sec = document.getElementById('home-upcoming');
+    if (!next) { sec.hidden = true; return; }
+    sec.hidden = false;
+    var poster = document.getElementById('home-poster');
+    poster.src = next.poster;
+    poster.alt = next.posterAlt;
+    document.getElementById('home-class-title').textContent = next.title;
+    document.getElementById('home-class-when').textContent = next.when;
+    document.getElementById('home-class-link').href = '/workshops/' + next.slug;
   }
 
   function workshopItem(c) {
@@ -331,12 +371,7 @@
   function renderUpcomingLink() {
     var link = document.getElementById('upcoming-link');
     if (!link) return;
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var next = null;
-    CLASSES.forEach(function (c) {
-      if (new Date(c.date + 'T00:00:00') < today) return;
-      if (!next || c.date < next.date) next = c;
-    });
+    var next = nextUpcoming();
     if (next) {
       link.href = '/workshops/' + next.slug;
       link.textContent = 'Upcoming workshop: ' + next.dateShort + ' — ' + next.title + ' →';
@@ -361,7 +396,7 @@
   var segs = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
   var cls = null;
   var view = null;
-  if (segs.length === 0) { view = 'class'; cls = CLASSES[0]; }
+  if (segs.length === 0) { view = 'home'; }
   else if (segs[0] === 'workshops' && segs.length === 1) { view = 'list'; }
   else if (segs[0] === 'workshops' && segs.length === 2) { view = 'class'; cls = findClass(segs[1]); }
   else if (segs[0] === 'about' && segs.length === 1) { view = 'about'; }
@@ -375,6 +410,14 @@
     showView(notFoundEl);
     document.title = 'The Groove Room — Class not found';
     subtitleEl.textContent = 'Class not found';
+    return;
+  }
+
+  if (view === 'home') {
+    renderHome();
+    showView(homeEl);
+    document.title = 'The Groove Room — Dance classes & workshops in Seattle';
+    subtitleEl.textContent = 'Home';
     return;
   }
 
