@@ -1,8 +1,8 @@
 # Groove Room — Dec 12 workshop page
 
 One-page site for the Dec 12 hip-hop choreo workshop: event details + poster,
-RSVP form + live RSVP list (names only — payment is handled in WhatsApp, not
-on the site), and Abhi's bio (from github.com/abhi7cr/Abhi-Bio). The Dec 12 class caps at 25
+RSVP form + live RSVP list (names visible to signed-in users only — only
+the count is public; payment is handled in WhatsApp, not on the site), and Abhi's bio (from github.com/abhi7cr/Abhi-Bio). The Dec 12 class caps at 25
 spots — note the All That Dance booking is a Large Group Rental for 11–20
 people, so 25 needs confirming with the studio.
 
@@ -27,8 +27,9 @@ RSVPs require signing in with Google or GitHub, through Amplify Gen 3
 backend auth (managed Better Auth). Email sign-up is off, so Google/GitHub
 are the only way to create an account; the same person signing in with both
 links to one account (`accountLinking`, trusted providers google + github).
-The attendee list stays public to view — only the RSVP action needs a
-session.
+The attendee list is private — only the RSVP count is public. Names are
+visible to signed-in users only (anon may select class_slug, not name —
+see migrations/20261208050000_private_rsvp_list.sql).
 
 How it works:
 

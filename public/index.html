@@ -109,8 +109,9 @@
 <div class="wrap">
 
   <div id="topbar" hidden>
-    <span class="topbar-user"><img id="topbar-photo" alt="" referrerpolicy="no-referrer" hidden><span class="avatar-fallback" id="topbar-fallback" hidden></span><span id="topbar-name"></span></span>
+    <span class="topbar-user" id="topbar-user"><img id="topbar-photo" alt="" referrerpolicy="no-referrer" hidden><span class="avatar-fallback" id="topbar-fallback" hidden></span><span id="topbar-name"></span></span>
     <button type="button" class="link-btn" id="topbar-signout">Sign out</button>
+    <button type="button" class="link-btn" id="topbar-signin" hidden>Sign in</button>
   </div>
 
   <header>
@@ -159,6 +160,7 @@
   </div>
 
   <div id="home-page" hidden>
+    <img class="poster" src="/home-photo.jpg" alt="The Groove Room studio — neon sign, mirrors and wooden floor">
     <section class="card">
       <h2>Welcome to The Groove Room</h2>
       <p style="margin-top:0">Safe and fun space to explore various street dance styles including Hiphop, House and more 🙂</p>
@@ -286,6 +288,118 @@
     bioEl.hidden = !(el === pageEl || el === aboutEl);
     navEl.hidden = true;
   }
+
+  // Signed-in top bar (global: it sits above the header on every page).
+  // Shows the Google photo, or initials when the session has no photo;
+  // when signed out it offers a Sign in button instead.
+  var user = null; // signed-in user { id, name, email, image? } or null
+  var topbar = document.getElementById('topbar');
+  var topbarUser = document.getElementById('topbar-user');
+  var topbarPhoto = document.getElementById('topbar-photo');
+  var topbarFallback = document.getElementById('topbar-fallback');
+  var topbarName = document.getElementById('topbar-name');
+  var topbarSignout = document.getElementById('topbar-signout');
+  var topbarSignin = document.getElementById('topbar-signin');
+  function initialsOf(name) {
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  function showTopbarPhoto() {
+    var name = (user && (user.name || user.email)) || 'you';
+    var src = (user && (user.image || user.picture)) || '';
+    topbarName.textContent = name;
+    topbarFallback.textContent = initialsOf(name);
+    if (src) {
+      topbarPhoto.src = src;
+      topbarPhoto.hidden = false;
+      topbarFallback.hidden = true;
+    } else {
+      topbarPhoto.hidden = true;
+      topbarFallback.hidden = false;
+    }
+  }
+  topbarPhoto.addEventListener('error', function () {
+    topbarPhoto.hidden = true;
+    topbarFallback.hidden = false;
+  });
+  function showTopbarSignedIn() {
+    topbar.hidden = false;
+    topbarUser.hidden = false;
+    topbarSignout.hidden = false;
+    topbarSignin.hidden = true;
+    showTopbarPhoto();
+  }
+  function showTopbarSignedOut() {
+    topbar.hidden = false;
+    topbarUser.hidden = true;
+    topbarSignout.hidden = true;
+    topbarSignin.hidden = false;
+  }
+  async function refreshTopbar() {
+    var backend = getBackend();
+    if (!backend) return;
+    var sess = null;
+    try {
+      var res = await backend.auth.getSession();
+      sess = res && res.data && res.data.session;
+    } catch (e) { sess = null; }
+    if (sess && sess.user) {
+      user = sess.user;
+      showTopbarSignedIn();
+    } else {
+      user = null;
+      showTopbarSignedOut();
+    }
+  }
+  async function signInWithGoogle() {
+    var backend = getBackend();
+    if (!backend) return;
+    var res = await backend.auth.signIn.social({
+      provider: 'google',
+      callbackURL: window.location.href.split('#')[0]
+    });
+    if (res && res.data && res.data.url) {
+      window.location.assign(res.data.url);
+    } else {
+      topbarSignin.textContent = 'Sign-in failed — try again';
+    }
+  }
+  // Sign out, then verify the session is really gone before reloading.
+  // The backend holds the session (token mode), so if its sign-out call
+  // fails or hangs, a blind reload just signs the user straight back in.
+  async function signOut() {
+    var backend = getBackend();
+    var settled = false;
+    var reload = function () { if (!settled) { settled = true; window.location.reload(); } };
+    if (backend) {
+      try {
+        await Promise.race([
+          backend.auth.signOut(),
+          new Promise(function (resolve) { setTimeout(resolve, 8000); })
+        ]);
+      } catch (e) { /* fall through to verify */ }
+      try {
+        var res = await backend.auth.getSession();
+        var sess = res && res.data && res.data.session;
+        if (sess && sess.user) {
+          // Server still has the session — say so instead of reloading
+          // back into a signed-in state.
+          var msg = document.getElementById('form-msg');
+          if (msg) {
+            msg.className = 'err';
+            msg.textContent = 'Sign-out didn’t take — you’re still signed in. Please try again.';
+          }
+          return;
+        }
+      } catch (e) { /* cannot verify — reload and let the next load decide */ }
+    }
+    reload();
+  }
+  topbarSignin.addEventListener('click', signInWithGoogle);
+  topbarSignout.addEventListener('click', signOut);
+  refreshTopbar();
 
   // Next upcoming class (earliest date today or later), or null.
   function nextUpcoming() {
@@ -471,8 +585,10 @@
   // Amplify data API (PostgREST), scoped to this class by class_slug.
   // Sign-in is required to RSVP: rows belong to the signed-in user
   // (user_id = auth.uid()), one RSVP per user per class. The attendee list
-  // stays public to view — requests without a session run as `anon` and can
-  // only select. The client SDK attaches the session token automatically.
+  // is private — only the count is public: requests without a session run
+  // as `anon` and may only select class_slug (see the 050000 migration),
+  // while signed-in users can read names. The client SDK attaches the
+  // session token automatically.
   var CAP = cls.cap;
   var listEl = document.getElementById('rsvp-list');
   var spotsEl = document.getElementById('spots-left');
@@ -496,39 +612,7 @@
     return;
   }
 
-  var user = null;    // signed-in user { id, name, email, image? } or null
   var ownRsvp = null; // this user's RSVP row for this class, or null
-
-  // Top bar: who is signed in, with their Google photo (initials fallback
-  // when the session carries no photo, or the photo fails to load).
-  var topbar = document.getElementById('topbar');
-  var topbarPhoto = document.getElementById('topbar-photo');
-  var topbarFallback = document.getElementById('topbar-fallback');
-  var topbarName = document.getElementById('topbar-name');
-  function initialsOf(name) {
-    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return '?';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
-  function showTopbarPhoto() {
-    var name = (user && (user.name || user.email)) || 'you';
-    var src = (user && (user.image || user.picture)) || '';
-    topbarName.textContent = name;
-    topbarFallback.textContent = initialsOf(name);
-    if (src) {
-      topbarPhoto.src = src;
-      topbarPhoto.hidden = false;
-      topbarFallback.hidden = true;
-    } else {
-      topbarPhoto.hidden = true;
-      topbarFallback.hidden = false;
-    }
-  }
-  topbarPhoto.addEventListener('error', function () {
-    topbarPhoto.hidden = true;
-    topbarFallback.hidden = false;
-  });
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -537,10 +621,14 @@
   }
 
   async function loadList() {
-    var res = await backend.from('rsvps')
-      .select('name,created_at')
-      .eq('class_slug', cls.slug)
-      .order('created_at', { ascending: true });
+    // Attendee names are private: signed-out visitors only get the count
+    // (anon may select class_slug, not name — see the 050000 migration).
+    var cols = user ? 'name,created_at' : 'class_slug';
+    var q = backend.from('rsvps')
+      .select(cols)
+      .eq('class_slug', cls.slug);
+    if (user) q = q.order('created_at', { ascending: true });
+    var res = await q;
     if (res.error) {
       listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
       spotsEl.textContent = CAP + ' spots total';
@@ -549,7 +637,9 @@
     var rows = res.data || [];
     var left = Math.max(0, CAP - rows.length);
     spotsEl.innerHTML = '<b>' + left + ' of ' + CAP + ' spots left</b> · ' + rows.length + ' RSVP' + (rows.length === 1 ? '' : 's');
-    if (!rows.length) {
+    if (!user) {
+      listEl.innerHTML = '<li>Attendee names are private — sign in with Google to see who’s coming.</li>';
+    } else if (!rows.length) {
       listEl.innerHTML = '<li>No RSVPs yet — be the first.</li>';
     } else {
       listEl.innerHTML = rows.map(function (r) {
@@ -577,8 +667,7 @@
     signinBox.hidden = true;
     signedinBox.hidden = false;
     form.hidden = false;
-    topbar.hidden = false;
-    showTopbarPhoto();
+    showTopbarSignedIn();
     signedinName.textContent = user.name || user.email || 'you';
     document.getElementById('name').value = (ownRsvp && ownRsvp.name) || user.name || '';
     submitBtn.textContent = ownRsvp ? 'Update RSVP' : 'Save my RSVP';
@@ -595,7 +684,7 @@
   function showSignedOut() {
     user = null;
     ownRsvp = null;
-    topbar.hidden = true;
+    showTopbarSignedOut();
     signinBox.hidden = false;
     signedinBox.hidden = true;
     form.hidden = true;
@@ -629,13 +718,8 @@
     }
   }
 
-  async function signOut() {
-    try { await backend.auth.signOut(); } catch (e) { /* still reload */ }
-    window.location.reload();
-  }
   document.getElementById('signin-google').addEventListener('click', function () { signInWith('google'); });
   document.getElementById('signout-btn').addEventListener('click', signOut);
-  document.getElementById('topbar-signout').addEventListener('click', signOut);
 
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
@@ -676,8 +760,9 @@
     await loadList();
   });
 
-  loadList();
-  refreshSession();
+  // Session first (loadList branches on it: names only when signed in),
+  // then the list.
+  refreshSession().then(function () { loadList(); });
 })();
 </script>
 </script>
