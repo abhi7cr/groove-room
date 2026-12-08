@@ -2,7 +2,9 @@
 
 One-page site for the Dec 12 hip-hop choreo workshop: event details + poster,
 Pay $20 via Venmo button, RSVP form + live RSVP list with paid status, and
-Abhi's bio (from github.com/abhi7cr/Abhi-Bio).
+Abhi's bio (from github.com/abhi7cr/Abhi-Bio). The Dec 12 class caps at 25
+spots — note the All That Dance booking is a Large Group Rental for 11–20
+people, so 25 needs confirming with the studio.
 
 ## One URL per class
 
