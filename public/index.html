@@ -111,6 +111,13 @@
   .class-nav { text-align: center; margin: 20px 0 0; font-size: .95rem; }
   .class-nav a { color: var(--gold-bright); margin: 0 6px; }
   .class-nav a.current { color: var(--text); text-decoration: none; font-weight: 700; }
+  .site-nav { text-align: center; margin: 6px 0 0; font-size: .95rem; }
+  .site-nav a { color: var(--gold-bright); margin: 0 8px; }
+  .workshop-list { list-style: none; padding: 0; margin: 0; }
+  .workshop-list li { padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .workshop-list li:last-child { border-bottom: 0; }
+  .workshop-list a { color: var(--gold-bright); text-decoration: none; }
+  .workshop-list a b { font-size: 1.05rem; }
   footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 28px; }
 </style>
 </head>
@@ -124,8 +131,10 @@
 
   <header>
     <h1>THE GROOVE ROOM</h1>
-    <p id="class-title">Hip-Hop Choreo Workshop</p>
+    <p id="page-subtitle">Hip-Hop Choreo Workshop</p>
   </header>
+
+  <nav class="site-nav"><a href="/workshops">Workshops</a> · <a href="/about">About</a></nav>
 
   <div id="class-page">
     <img class="poster" id="class-poster" src="/poster.webp" alt="The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle">
@@ -174,6 +183,25 @@
     </section>
   </div>
 
+  <div id="workshops-page" hidden>
+    <section class="card">
+      <h2>Upcoming workshops</h2>
+      <ul id="upcoming-list" class="workshop-list"><li>Loading…</li></ul>
+    </section>
+    <section class="card" id="past-section" hidden>
+      <h2>Past workshops</h2>
+      <ul id="past-list" class="workshop-list"></ul>
+    </section>
+  </div>
+
+  <div id="about-page" hidden>
+    <section class="card">
+      <h2>About The Groove Room</h2>
+      <p style="margin-top:0">Dance classes, workshops &amp; 1:1 coaching in Seattle. All levels welcome.</p>
+      <p style="margin-bottom:0">Each workshop is built around one song — learn the choreo, then dance it together. Styles include hip hop, house, popping &amp; locking. <a href="/workshops" style="color:var(--gold-bright)">See upcoming workshops →</a></p>
+    </section>
+  </div>
+
   <div id="not-found" class="card" hidden>
     <h2>That class link isn’t valid</h2>
     <p style="margin-bottom:0">This class may have passed or the link may be mistyped. <a href="/" style="color:var(--gold-bright)">See the latest class →</a></p>
@@ -181,7 +209,7 @@
 
   <nav class="class-nav" id="class-nav" hidden></nav>
 
-  <section class="card bio">
+  <section class="card bio" id="bio-section">
     <h2>About Abhi</h2>
     <img class="bio-photo" src="https://raw.githubusercontent.com/abhi7cr/Abhi-Bio/main/IMG_4855.jpeg" alt="Abhi teaching a dance class">
     <p><b>Abhi</b> — Dance Instructor &amp; Performer, Seattle.</p>
@@ -221,6 +249,7 @@
     {
       slug: 'midnight-trap-hip-hop',
       title: 'Hip-Hop Choreo Workshop',
+      date: '2026-12-12',
       dateShort: 'Dec 12',
       when: 'Saturday, December 12, 2026 · 3:15–5:45 PM',
       where: 'All That Dance, 3012 NE Blakeley St, Seattle',
@@ -233,11 +262,6 @@
     }
   ];
 
-  function slugFromPath(path) {
-    var seg = String(path || '').replace(/^\/+|\/+$/g, '').split('/')[0];
-    return seg || null;
-  }
-
   function findClass(slug) {
     for (var i = 0; i < CLASSES.length; i++) {
       if (CLASSES[i].slug === slug) return CLASSES[i];
@@ -245,20 +269,114 @@
     return null;
   }
 
-  var slug = slugFromPath(window.location.pathname);
-  var cls = slug ? findClass(slug) : CLASSES[0];
+  // Backend client (shared by the class page and the workshops list).
+  var API = (window.AMPLIFY_BACKEND_URL || '').replace(/\/$/, '');
+  var KEY = window.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '';
+  var _backend = null;
+  function getBackend() {
+    if (_backend) return _backend;
+    if (!API || !KEY || !window.amplifygen3 || !window.amplifygen3.createClient) return null;
+    _backend = window.amplifygen3.createClient(API, KEY);
+    return _backend;
+  }
 
+  // Views: class page ("/" = latest, "/workshops/<slug>"), workshops list
+  // ("/workshops"), about ("/about"). A legacy "/<slug>" link shows the
+  // class at its canonical "/workshops/<slug>" URL without reloading.
   var pageEl = document.getElementById('class-page');
+  var workshopsEl = document.getElementById('workshops-page');
+  var aboutEl = document.getElementById('about-page');
   var notFoundEl = document.getElementById('not-found');
+  var bioEl = document.getElementById('bio-section');
   var navEl = document.getElementById('class-nav');
+  var subtitleEl = document.getElementById('page-subtitle');
 
-  if (!cls) {
-    // Unknown class slug: don't show another class's RSVP list by mistake.
-    pageEl.hidden = true;
-    notFoundEl.hidden = false;
+  function showView(el) {
+    [pageEl, workshopsEl, aboutEl, notFoundEl].forEach(function (v) { v.hidden = v !== el; });
+    bioEl.hidden = !(el === pageEl || el === aboutEl);
+    navEl.hidden = true;
+  }
+
+  function workshopItem(c) {
+    var url = '/workshops/' + c.slug;
+    return '<li><a href="' + url + '"><b>' + esc(c.dateShort) + ' — ' + esc(c.title) + '</b></a>' +
+      '<br><span class="fine">' + esc(c.song) + ' · ' + esc(c.where) + ' · $' + c.price + ' per person</span>' +
+      ' <span class="spots spots-count" data-slug="' + esc(c.slug) + '"></span></li>';
+  }
+
+  function renderWorkshops() {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var upcoming = [], past = [];
+    CLASSES.forEach(function (c) {
+      (new Date(c.date + 'T00:00:00') >= today ? upcoming : past).push(c);
+    });
+    upcoming.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    past.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var upEl = document.getElementById('upcoming-list');
+    var pastSection = document.getElementById('past-section');
+    var pastEl = document.getElementById('past-list');
+    upEl.innerHTML = upcoming.length
+      ? upcoming.map(workshopItem).join('')
+      : '<li>No upcoming workshops yet — check back soon.</li>';
+    if (past.length) {
+      pastSection.hidden = false;
+      pastEl.innerHTML = past.map(workshopItem).join('');
+    }
+    loadWorkshopCounts();
+  }
+
+  async function loadWorkshopCounts() {
+    var backend = getBackend();
+    if (!backend) return;
+    var res = await backend.from('rsvps').select('class_slug');
+    if (res.error || !res.data) return;
+    var counts = {};
+    res.data.forEach(function (r) { counts[r.class_slug] = (counts[r.class_slug] || 0) + 1; });
+    document.querySelectorAll('.spots-count').forEach(function (el) {
+      var c = findClass(el.getAttribute('data-slug'));
+      if (!c) return;
+      var left = Math.max(0, c.cap - (counts[c.slug] || 0));
+      el.innerHTML = '<b>' + left + ' of ' + c.cap + ' spots left</b>';
+    });
+  }
+
+  var segs = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  var cls = null;
+  var view = null;
+  if (segs.length === 0) { view = 'class'; cls = CLASSES[0]; }
+  else if (segs[0] === 'workshops' && segs.length === 1) { view = 'list'; }
+  else if (segs[0] === 'workshops' && segs.length === 2) { view = 'class'; cls = findClass(segs[1]); }
+  else if (segs[0] === 'about' && segs.length === 1) { view = 'about'; }
+  else if (segs.length === 1) {
+    cls = findClass(segs[0]);
+    if (cls) { view = 'class'; history.replaceState(null, '', '/workshops/' + cls.slug); }
+  }
+
+  if (!view || (view === 'class' && !cls)) {
+    // Unknown URL: don't show another class's RSVP list by mistake.
+    showView(notFoundEl);
     document.title = 'The Groove Room — Class not found';
+    subtitleEl.textContent = 'Class not found';
     return;
   }
+
+  if (view === 'about') {
+    showView(aboutEl);
+    document.title = 'The Groove Room — About';
+    subtitleEl.textContent = 'About';
+    return;
+  }
+
+  if (view === 'list') {
+    renderWorkshops();
+    showView(workshopsEl);
+    document.title = 'The Groove Room — Workshops';
+    subtitleEl.textContent = 'Workshops';
+    return;
+  }
+
+  // Class view from here on.
+  showView(pageEl);
 
   // Render this class's details.
   document.title = 'The Groove Room — ' + cls.title + ' · ' + cls.dateShort;
@@ -266,7 +384,7 @@
   if (meta) meta.setAttribute('content',
     'The Groove Room ' + cls.title.toLowerCase() + ' with Abhi. ' + cls.when +
     ' at ' + cls.where + '. $' + cls.price + ' per person, ' + cls.cap + ' spots.');
-  document.getElementById('class-title').textContent = cls.title;
+  subtitleEl.textContent = cls.title;
   var poster = document.getElementById('class-poster');
   poster.src = cls.poster;
   poster.alt = cls.posterAlt;
@@ -282,7 +400,7 @@
     '&note=' + encodeURIComponent(cls.venmoNote);
 
   // Dedicated link for this class (canonical class URL, even on "/").
-  var classUrl = window.location.origin + '/' + cls.slug;
+  var classUrl = window.location.origin + '/workshops/' + cls.slug;
   var classLink = document.getElementById('class-link');
   classLink.href = classUrl;
   classLink.textContent = classUrl;
@@ -313,8 +431,8 @@
     navEl.hidden = false;
     navEl.innerHTML = 'Other classes: ' + CLASSES.map(function (c) {
       return c.slug === cls.slug
-        ? '<a class="current" href="/' + c.slug + '">' + c.dateShort + '</a>'
-        : '<a href="/' + c.slug + '">' + c.dateShort + '</a>';
+        ? '<a class="current" href="/workshops/' + c.slug + '">' + c.dateShort + '</a>'
+        : '<a href="/workshops/' + c.slug + '">' + c.dateShort + '</a>';
     }).join(' · ');
   }
 
@@ -325,8 +443,6 @@
   // stays public to view — requests without a session run as `anon` and can
   // only select. The client SDK attaches the session token automatically.
   var CAP = cls.cap;
-  var API = (window.AMPLIFY_BACKEND_URL || '').replace(/\/$/, '');
-  var KEY = window.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '';
   var listEl = document.getElementById('rsvp-list');
   var spotsEl = document.getElementById('spots-left');
   var msgEl = document.getElementById('form-msg');
@@ -337,18 +453,17 @@
   var form = document.getElementById('rsvp-form');
   var submitBtn = document.getElementById('submit-btn');
 
-  if (!API || !KEY || !window.amplifygen3 || !window.amplifygen3.createClient) {
+  // Create the client on every load: in token mode (deployed app) the
+  // backend first sends the browser to the root page, and the client there
+  // finishes the sign-in before opening the class URL.
+  var backend = getBackend();
+  if (!backend) {
     listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
     spotsEl.textContent = CAP + ' spots total';
     submitBtn.disabled = true;
     signinBox.hidden = true;
     return;
   }
-
-  // Create the client on every load: in token mode (deployed app) the
-  // backend first sends the browser to the root page, and the client there
-  // finishes the sign-in before opening the class URL.
-  var backend = window.amplifygen3.createClient(API, KEY);
 
   var user = null;    // signed-in user { id, name, email, image? } or null
   var ownRsvp = null; // this user's RSVP row for this class, or null
