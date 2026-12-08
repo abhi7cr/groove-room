@@ -513,11 +513,13 @@
       var taken = counts[c.slug] || 0;
       var left = Math.max(0, c.cap - taken);
       if (left > 0) {
-        el.innerHTML = '<b>' + left + ' of ' + c.cap + ' spots left</b>';
+        el.innerHTML = left <= 5
+          ? '<b>Almost full — only a few spots left</b>'
+          : '<b>Spots available</b>';
       } else {
         var wl = Math.max(0, WAITLIST_CAP - Math.max(0, taken - c.cap));
         el.innerHTML = wl > 0
-          ? '<b>Class full · ' + wl + ' waitlist spot' + (wl === 1 ? '' : 's') + ' left</b>'
+          ? '<b>Class full — waitlist open</b>'
           : '<b>Class &amp; waitlist full</b>';
       }
     });
@@ -691,12 +693,18 @@
     var total = rows.length;
     var waitlisted = Math.max(0, total - CAP);
     var waitlistLeft = Math.max(0, WAITLIST_CAP - waitlisted);
+    // No headcount anywhere public: the RSVP total is hidden so people
+    // can't wait to see how many joined — "18 of 25 spots left" would
+    // give it away too (25 minus left), so spots are vague until full.
     if (total < CAP) {
-      spotsEl.innerHTML = '<b>' + (CAP - total) + ' of ' + CAP + ' spots left</b> · ' + total + ' RSVP' + (total === 1 ? '' : 's');
+      var left = CAP - total;
+      spotsEl.innerHTML = left <= 5
+        ? '<b>Almost full — only a few spots left</b>'
+        : '<b>Spots available</b>';
     } else if (waitlistLeft > 0) {
-      spotsEl.innerHTML = '<b>Class is full</b> · ' + total + ' RSVPs · ' + waitlistLeft + ' of ' + WAITLIST_CAP + ' waitlist spots left';
+      spotsEl.innerHTML = '<b>Class is full — join the waitlist</b>';
     } else {
-      spotsEl.innerHTML = '<b>Class &amp; waitlist are full</b> · ' + total + ' RSVPs';
+      spotsEl.innerHTML = '<b>Class &amp; waitlist are full</b>';
     }
     var noteEl = document.getElementById('rsvp-note');
     if (total < CAP) {
