@@ -9,5 +9,6 @@
     "build": "node scripts/inject-backend-config.js",
     "output_directory": "public"
   },
+  "spa_fallback": "/index.html",
   "backend": {}
 }
