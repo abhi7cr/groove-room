@@ -13,30 +13,26 @@
   "backend": {
     "auth": {
       "appName": "Groove Room",
-      // Email sign-in stays on, but new email sign-ups are off: Google and
-      // GitHub are the only way to create an account.
+      // Email sign-in stays on, but new email sign-ups are off: Google is
+      // the only way to create an account.
       "emailAndPassword": { "enabled": true, "disableSignUp": true },
-      // The same person signing in with Google and GitHub links to one
-      // account instead of hitting account_not_linked.
+      // Account linking is on so a future second provider links to the
+      // same account instead of hitting account_not_linked.
       "account": {
-        "accountLinking": { "enabled": true, "trustedProviders": ["google", "github"] }
+        "accountLinking": { "enabled": true, "trustedProviders": ["google"] }
       },
       "socialProviders": {
-        // TODO: replace the client IDs with the real ones from the Google
-        // Cloud Console OAuth client and the GitHub OAuth app. Redirect URIs
-        // to register with each provider (backend URL comes from a deploy):
+        // TODO: replace the client ID with the real one from the Google
+        // Cloud Console OAuth client. Redirect URI to register with
+        // Google (backend URL comes from a deploy):
         //   <backend URL>/auth/callback/google
-        //   <backend URL>/auth/callback/github
-        // Secrets are stored per environment, never in this file:
+        // Secret is stored per environment, never in this file:
         //   printf %s "$GOOGLE_CLIENT_SECRET" | aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env preview
-        //   printf %s "$GITHUB_CLIENT_SECRET" | aws amplifygen3 var set GITHUB_CLIENT_SECRET --secret --scope BACKEND --env preview
+        // GitHub login deferred (Dec 7) — re-add a "github" provider here
+        // plus the GitHub button in public/index.html if needed later.
         "google": {
           "clientId": "4306034560-uh6hsnk3565qbactpedf26ltc90jf3nc.apps.googleusercontent.com",
           "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
-        },
-        "github": {
-          "clientId": "REPLACE_WITH_GITHUB_CLIENT_ID",
-          "clientSecret": "${env:GITHUB_CLIENT_SECRET}"
         }
       }
     }
