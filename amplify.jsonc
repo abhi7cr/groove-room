@@ -31,7 +31,7 @@
         //   printf %s "$GOOGLE_CLIENT_SECRET" | aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env preview
         //   printf %s "$GITHUB_CLIENT_SECRET" | aws amplifygen3 var set GITHUB_CLIENT_SECRET --secret --scope BACKEND --env preview
         "google": {
-          "clientId": "REPLACE_WITH_GOOGLE_CLIENT_ID",
+          "clientId": "4306034560-uh6hsnk3565qbactpedf26ltc90jf3nc.apps.googleusercontent.com",
           "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
         },
         "github": {
