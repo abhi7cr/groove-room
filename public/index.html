@@ -25,6 +25,17 @@
     line-height: 1.55;
   }
   .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
+  #topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 2px 0; font-size: .95rem;
+  }
+  .topbar-user { display: flex; align-items: center; gap: 9px; font-weight: 600; min-width: 0; }
+  .topbar-user img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; flex: none; }
+  .topbar-user .avatar-fallback {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: #171204;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none;
+  }
+  .topbar-user span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header { text-align: center; padding: 28px 0 8px; }
   header h1 { margin: 0; font-size: 2rem; letter-spacing: .14em; color: var(--gold-bright); }
   header p { margin: 6px 0 0; color: var(--muted); letter-spacing: .28em; font-size: .8rem; text-transform: uppercase; }
@@ -106,6 +117,11 @@
 <body>
 <div class="wrap">
 
+  <div id="topbar" hidden>
+    <span class="topbar-user"><img id="topbar-photo" alt="" referrerpolicy="no-referrer" hidden><span class="avatar-fallback" id="topbar-fallback" hidden></span><span id="topbar-name"></span></span>
+    <button type="button" class="link-btn" id="topbar-signout">Sign out</button>
+  </div>
+
   <header>
     <h1>THE GROOVE ROOM</h1>
     <p id="class-title">Hip-Hop Choreo Workshop</p>
@@ -122,6 +138,7 @@
         <li><b>Song:</b> <span id="class-song">“Midnight Trap” by Club Crib and Lea Violet</span></li>
         <li><b>Price:</b> <span id="class-price">$20 per person · limited to 25 spots</span></li>
         <li><b>Level:</b> All levels welcome</li>
+        <li><b>Class link:</b> <a id="class-link" href="/midnight-trap-hip-hop"></a> · <button type="button" class="link-btn" id="copy-link-btn">Copy link</button></li>
       </ul>
     </section>
 
@@ -264,6 +281,33 @@
   payBtn.href = 'https://venmo.com/abhi7cr?txn=pay&amount=' + cls.price +
     '&note=' + encodeURIComponent(cls.venmoNote);
 
+  // Dedicated link for this class (canonical class URL, even on "/").
+  var classUrl = window.location.origin + '/' + cls.slug;
+  var classLink = document.getElementById('class-link');
+  classLink.href = classUrl;
+  classLink.textContent = classUrl;
+  var copyBtn = document.getElementById('copy-link-btn');
+  copyBtn.addEventListener('click', async function () {
+    var done = function (ok) {
+      copyBtn.textContent = ok ? 'Copied ✓' : 'Copy failed — long-press the link';
+      setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 2000);
+    };
+    try {
+      await navigator.clipboard.writeText(classUrl);
+      done(true);
+    } catch (e) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = classUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done(true);
+      } catch (e2) { done(false); }
+    }
+  });
+
   // Class nav (only once there is more than one class).
   if (CLASSES.length > 1) {
     navEl.hidden = false;
@@ -306,8 +350,39 @@
   // finishes the sign-in before opening the class URL.
   var backend = window.amplifygen3.createClient(API, KEY);
 
-  var user = null;    // signed-in user { id, name, email } or null
+  var user = null;    // signed-in user { id, name, email, image? } or null
   var ownRsvp = null; // this user's RSVP row for this class, or null
+
+  // Top bar: who is signed in, with their Google photo (initials fallback
+  // when the session carries no photo, or the photo fails to load).
+  var topbar = document.getElementById('topbar');
+  var topbarPhoto = document.getElementById('topbar-photo');
+  var topbarFallback = document.getElementById('topbar-fallback');
+  var topbarName = document.getElementById('topbar-name');
+  function initialsOf(name) {
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  function showTopbarPhoto() {
+    var name = (user && (user.name || user.email)) || 'you';
+    var src = (user && (user.image || user.picture)) || '';
+    topbarName.textContent = name;
+    topbarFallback.textContent = initialsOf(name);
+    if (src) {
+      topbarPhoto.src = src;
+      topbarPhoto.hidden = false;
+      topbarFallback.hidden = true;
+    } else {
+      topbarPhoto.hidden = true;
+      topbarFallback.hidden = false;
+    }
+  }
+  topbarPhoto.addEventListener('error', function () {
+    topbarPhoto.hidden = true;
+    topbarFallback.hidden = false;
+  });
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -357,6 +432,8 @@
     signinBox.hidden = true;
     signedinBox.hidden = false;
     form.hidden = false;
+    topbar.hidden = false;
+    showTopbarPhoto();
     signedinName.textContent = user.name || user.email || 'you';
     document.getElementById('name').value = (ownRsvp && ownRsvp.name) || user.name || '';
     document.getElementById('paid').checked = !!(ownRsvp && ownRsvp.paid);
@@ -374,6 +451,7 @@
   function showSignedOut() {
     user = null;
     ownRsvp = null;
+    topbar.hidden = true;
     signinBox.hidden = false;
     signedinBox.hidden = true;
     form.hidden = true;
@@ -407,11 +485,13 @@
     }
   }
 
-  document.getElementById('signin-google').addEventListener('click', function () { signInWith('google'); });
-  document.getElementById('signout-btn').addEventListener('click', async function () {
+  async function signOut() {
     try { await backend.auth.signOut(); } catch (e) { /* still reload */ }
     window.location.reload();
-  });
+  }
+  document.getElementById('signin-google').addEventListener('click', function () { signInWith('google'); });
+  document.getElementById('signout-btn').addEventListener('click', signOut);
+  document.getElementById('topbar-signout').addEventListener('click', signOut);
 
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
