@@ -4,6 +4,21 @@ One-page site for the Dec 12 hip-hop choreo workshop: event details + poster,
 Pay $20 via Venmo button, RSVP form + live RSVP list with paid status, and
 Abhi's bio (from github.com/abhi7cr/Abhi-Bio).
 
+## One URL per class
+
+Each class has its own URL and its own RSVP list: `/dec-12` for the Dec 12
+class, `/dec-19` for the next, and so on. `/` always shows the latest class.
+Amplify serves the same `public/index.html` for every class path
+(`spa_fallback` in `amplify.jsonc`), and the page picks the class from the
+URL, so asset paths in the page are root-relative (`/poster.webp`).
+
+To add a class, add one entry to the `CLASSES` list at the top of
+`public/index.html` (newest first) and push — no backend change is needed
+per class. RSVPs are scoped by `class_slug`
+(`migrations/20261208020000_add_class_slug.sql`); the page filters the list
+by the class in the URL and writes `class_slug` on insert. The Venmo note is
+per class too, so payments reconcile per class.
+
 ## Backend: AWS Amplify Gen 3 (only)
 
 RSVPs live in the Amplify backend — Postgres table `public.rsvps` — reached
@@ -22,6 +37,7 @@ update/delete grant is given, so rows can't be changed through the API.
   `AMPLIFY_BACKEND_PUBLISHABLE_KEY` (set by Amplify at deploy time and by
   `local run`). Both values are safe in browser code.
 - `migrations/20261208010805_create_rsvps.sql` — the RSVP table + RLS
+- `migrations/20261208020000_add_class_slug.sql` — per-class RSVP scope
 - `amplify.jsonc` — app config (deploy build runs the inject script; output
   is `public/`)
 - `amplify.local.json` — local project id (gitignored upstream)

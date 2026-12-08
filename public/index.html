@@ -86,6 +86,9 @@
   }
   .bio a { color: var(--gold-bright); }
   .video { width: 100%; aspect-ratio: 9 / 16; max-width: 360px; display: block; margin: 12px auto 0; border: 0; border-radius: 12px; }
+  .class-nav { text-align: center; margin: 20px 0 0; font-size: .95rem; }
+  .class-nav a { color: var(--gold-bright); margin: 0 6px; }
+  .class-nav a.current { color: var(--text); text-decoration: none; font-weight: 700; }
   footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 28px; }
 </style>
 </head>
@@ -94,43 +97,52 @@
 
   <header>
     <h1>THE GROOVE ROOM</h1>
-    <p>Hip-Hop Choreo Workshop</p>
+    <p id="class-title">Hip-Hop Choreo Workshop</p>
   </header>
 
-  <img class="poster" src="poster.webp" alt="The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle">
+  <div id="class-page">
+    <img class="poster" id="class-poster" src="/poster.webp" alt="The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle">
 
-  <section class="card">
-    <h2>The class</h2>
-    <ul class="details">
-      <li><b>When:</b> Saturday, December 12, 2026 · 3:15–5:45 PM</li>
-      <li><b>Where:</b> All That Dance, 3012 NE Blakeley St, Seattle</li>
-      <li><b>Song:</b> “Midnight Trap” by Club Crib and Lea Violet</li>
-      <li><b>Price:</b> $20 per person · limited to 20 spots</li>
-      <li><b>Level:</b> All levels welcome</li>
-    </ul>
-  </section>
+    <section class="card">
+      <h2>The class</h2>
+      <ul class="details">
+        <li><b>When:</b> <span id="class-when">Saturday, December 12, 2026 · 3:15–5:45 PM</span></li>
+        <li><b>Where:</b> <span id="class-where">All That Dance, 3012 NE Blakeley St, Seattle</span></li>
+        <li><b>Song:</b> <span id="class-song">“Midnight Trap” by Club Crib and Lea Violet</span></li>
+        <li><b>Price:</b> <span id="class-price">$20 per person · limited to 20 spots</span></li>
+        <li><b>Level:</b> All levels welcome</li>
+      </ul>
+    </section>
 
-  <section class="card">
-    <h2>Pay $20 via Venmo</h2>
-    <p style="margin-top:0">Tap below — Venmo opens with the $20 and the note already filled in. Just confirm.</p>
-    <a class="pay-btn" href="https://venmo.com/abhi7cr?txn=pay&amp;amount=20&amp;note=Groove+Room+Dec+12">Pay $20 with Venmo</a>
-    <p class="fine">Paying to <b>@abhi7cr</b>. The prefilled link works on phones with the Venmo app — please check the amount ($20) and note (“Groove Room Dec 12”) before confirming. If the button only opens the profile, pay $20 to @abhi7cr manually: <a href="https://venmo.com/abhi7cr">venmo.com/abhi7cr</a>.</p>
-  </section>
+    <section class="card">
+      <h2 id="pay-heading">Pay $20 via Venmo</h2>
+      <p style="margin-top:0">Tap below — Venmo opens with the $20 and the note already filled in. Just confirm.</p>
+      <a class="pay-btn" id="pay-btn" href="https://venmo.com/abhi7cr?txn=pay&amp;amount=20&amp;note=Groove+Room+Dec+12">Pay $20 with Venmo</a>
+      <p class="fine">Paying to <b>@abhi7cr</b>. The prefilled link works on phones with the Venmo app — please check the amount ($20) and note (“Groove Room Dec 12”) before confirming. If the button only opens the profile, pay $20 to @abhi7cr manually: <a href="https://venmo.com/abhi7cr">venmo.com/abhi7cr</a>.</p>
+    </section>
 
-  <section class="card">
-    <h2>RSVP</h2>
-    <p class="spots"><span id="spots-left">…</span></p>
-    <form id="rsvp-form">
-      <label for="name">Your name</label>
-      <input type="text" id="name" name="name" required maxlength="80" placeholder="e.g. Priya S" autocomplete="name">
-      <label class="check"><input type="checkbox" id="paid" name="paid"> I’ve paid $20 via Venmo</label>
-      <button type="submit" id="submit-btn">Save my RSVP</button>
-      <p id="form-msg" role="status"></p>
-    </form>
-    <h3 style="margin:18px 0 4px; font-size:1rem; color:var(--gold-bright)">Who’s in</h3>
-    <ul id="rsvp-list"><li>Loading…</li></ul>
-    <p class="fine">Payment status here is self-reported — Venmo doesn’t confirm payments to this page automatically. Abhi checks paid names against his Venmo transactions.</p>
-  </section>
+    <section class="card">
+      <h2>RSVP</h2>
+      <p class="spots"><span id="spots-left">…</span></p>
+      <form id="rsvp-form">
+        <label for="name">Your name</label>
+        <input type="text" id="name" name="name" required maxlength="80" placeholder="e.g. Priya S" autocomplete="name">
+        <label class="check"><input type="checkbox" id="paid" name="paid"> I’ve paid $20 via Venmo</label>
+        <button type="submit" id="submit-btn">Save my RSVP</button>
+        <p id="form-msg" role="status"></p>
+      </form>
+      <h3 style="margin:18px 0 4px; font-size:1rem; color:var(--gold-bright)">Who’s in</h3>
+      <ul id="rsvp-list"><li>Loading…</li></ul>
+      <p class="fine">Payment status here is self-reported — Venmo doesn’t confirm payments to this page automatically. Abhi checks paid names against his Venmo transactions.</p>
+    </section>
+  </div>
+
+  <div id="not-found" class="card" hidden>
+    <h2>That class link isn’t valid</h2>
+    <p style="margin-bottom:0">This class may have passed or the link may be mistyped. <a href="/" style="color:var(--gold-bright)">See the latest class →</a></p>
+  </div>
+
+  <nav class="class-nav" id="class-nav" hidden></nav>
 
   <section class="card bio">
     <h2>About Abhi</h2>
@@ -160,14 +172,94 @@
 
 </div>
 
-<script src="backend-config.js"></script>
+<script src="/backend-config.js"></script>
 <script>
 (function () {
+  // One unique URL per class: /dec-12, /dec-19, ... The first entry is the
+  // latest class and is what "/" shows. To add a class, add one entry here
+  // (newest first) — no backend change is needed per class.
+  // Amplify serves this same index.html for every class path (spa_fallback),
+  // and the script below picks the class from the URL.
+  var CLASSES = [
+    {
+      slug: 'dec-12',
+      title: 'Hip-Hop Choreo Workshop',
+      dateShort: 'Dec 12',
+      when: 'Saturday, December 12, 2026 · 3:15–5:45 PM',
+      where: 'All That Dance, 3012 NE Blakeley St, Seattle',
+      song: '“Midnight Trap” by Club Crib and Lea Violet',
+      price: 20,
+      cap: 20,
+      poster: '/poster.webp',
+      posterAlt: 'The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle',
+      venmoNote: 'Groove Room Dec 12'
+    }
+  ];
+
+  function slugFromPath(path) {
+    var seg = String(path || '').replace(/^\/+|\/+$/g, '').split('/')[0];
+    return seg || null;
+  }
+
+  function findClass(slug) {
+    for (var i = 0; i < CLASSES.length; i++) {
+      if (CLASSES[i].slug === slug) return CLASSES[i];
+    }
+    return null;
+  }
+
+  var slug = slugFromPath(window.location.pathname);
+  var cls = slug ? findClass(slug) : CLASSES[0];
+
+  var pageEl = document.getElementById('class-page');
+  var notFoundEl = document.getElementById('not-found');
+  var navEl = document.getElementById('class-nav');
+
+  if (!cls) {
+    // Unknown class slug: don't show another class's RSVP list by mistake.
+    pageEl.hidden = true;
+    notFoundEl.hidden = false;
+    document.title = 'The Groove Room — Class not found';
+    return;
+  }
+
+  // Render this class's details.
+  document.title = 'The Groove Room — ' + cls.title + ' · ' + cls.dateShort;
+  var meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.setAttribute('content',
+    'The Groove Room ' + cls.title.toLowerCase() + ' with Abhi. ' + cls.when +
+    ' at ' + cls.where + '. $' + cls.price + ' per person, ' + cls.cap + ' spots.');
+  document.getElementById('class-title').textContent = cls.title;
+  var poster = document.getElementById('class-poster');
+  poster.src = cls.poster;
+  poster.alt = cls.posterAlt;
+  document.getElementById('class-when').textContent = cls.when;
+  document.getElementById('class-where').textContent = cls.where;
+  document.getElementById('class-song').textContent = cls.song;
+  document.getElementById('class-price').textContent =
+    '$' + cls.price + ' per person · limited to ' + cls.cap + ' spots';
+  document.getElementById('pay-heading').textContent = 'Pay $' + cls.price + ' via Venmo';
+  var payBtn = document.getElementById('pay-btn');
+  payBtn.textContent = 'Pay $' + cls.price + ' with Venmo';
+  payBtn.href = 'https://venmo.com/abhi7cr?txn=pay&amount=' + cls.price +
+    '&note=' + encodeURIComponent(cls.venmoNote);
+
+  // Class nav (only once there is more than one class).
+  if (CLASSES.length > 1) {
+    navEl.hidden = false;
+    navEl.innerHTML = 'Other classes: ' + CLASSES.map(function (c) {
+      return c.slug === cls.slug
+        ? '<a class="current" href="/' + c.slug + '">' + c.dateShort + '</a>'
+        : '<a href="/' + c.slug + '">' + c.dateShort + '</a>';
+    }).join(' · ');
+  }
+
   // RSVPs live in the Amplify backend (Postgres table public.rsvps) via the
-  // Amplify data API (PostgREST). Requests carry only the publishable key,
-  // so they run as the `anon` role; the migration grants anon select + insert
-  // and the RLS policies allow exactly that. No sign-in needed.
-  var CAP = 20;
+  // Amplify data API (PostgREST), scoped to this class by class_slug.
+  // Requests carry only the publishable key, so they run as the `anon` role;
+  // the migrations grant anon select + insert and the RLS policies allow
+  // exactly that. No sign-in needed.
+  var CAP = cls.cap;
   var API = (window.AMPLIFY_BACKEND_URL || '').replace(/\/$/, '');
   var KEY = window.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '';
   var listEl = document.getElementById('rsvp-list');
@@ -178,7 +270,7 @@
 
   if (!API || !KEY) {
     listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
-    spotsEl.textContent = '20 spots total';
+    spotsEl.textContent = CAP + ' spots total';
     submitBtn.disabled = true;
     return;
   }
@@ -206,15 +298,16 @@
   async function loadList() {
     var rows;
     try {
-      rows = await api('/rest/rsvps?select=name,paid,created_at&order=created_at.asc');
+      rows = await api('/rest/rsvps?select=name,paid,created_at&class_slug=eq.' +
+        encodeURIComponent(cls.slug) + '&order=created_at.asc');
     } catch (e) {
       listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
-      spotsEl.textContent = '20 spots total';
+      spotsEl.textContent = CAP + ' spots total';
       return [];
     }
     rows = rows || [];
     var left = Math.max(0, CAP - rows.length);
-    spotsEl.innerHTML = '<b>' + left + ' of 20 spots left</b> · ' + rows.length + ' RSVP' + (rows.length === 1 ? '' : 's');
+    spotsEl.innerHTML = '<b>' + left + ' of ' + CAP + ' spots left</b> · ' + rows.length + ' RSVP' + (rows.length === 1 ? '' : 's');
     if (!rows.length) {
       listEl.innerHTML = '<li>No RSVPs yet — be the first.</li>';
     } else {
@@ -242,7 +335,7 @@
       await api('/rest/rsvps', {
         method: 'POST',
         headers: { 'apikey': KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-        body: JSON.stringify({ name: name, paid: paid })
+        body: JSON.stringify({ name: name, paid: paid, class_slug: cls.slug })
       });
     } catch (e) {
       msgEl.className = 'err';
@@ -251,7 +344,7 @@
       return;
     }
     msgEl.className = 'ok';
-    msgEl.textContent = 'You’re in! ' + (paid ? 'Thanks for paying — see you Dec 12.' : 'Please pay $20 via Venmo to lock your spot.');
+    msgEl.textContent = 'You’re in! ' + (paid ? 'Thanks for paying — see you ' + cls.dateShort + '.' : 'Please pay $' + cls.price + ' via Venmo to lock your spot.');
     form.reset();
     submitBtn.disabled = false;
     await loadList();
