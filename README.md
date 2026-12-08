@@ -22,6 +22,53 @@ per class. RSVPs are scoped by `class_slug`
 by the class in the URL and writes `class_slug` on insert. The Venmo note is
 per class too, so payments reconcile per class.
 
+## Sign-in required to RSVP (Google / GitHub)
+
+RSVPs require signing in with Google or GitHub, through Amplify Gen 3
+backend auth (managed Better Auth). Email sign-up is off, so Google/GitHub
+are the only way to create an account; the same person signing in with both
+links to one account (`accountLinking`, trusted providers google + github).
+The attendee list stays public to view — only the RSVP action needs a
+session.
+
+How it works:
+
+- `amplify.jsonc` → `backend.auth`: `appName`, `emailAndPassword`
+  (`disableSignUp: true`), `socialProviders.google` + `.github`. The client
+  IDs are placeholders until the OAuth apps exist; the secrets are
+  `${env:NAME}` references, never in the repo.
+- The page loads the client SDK from `public/amplifygen3.js` — the UMD
+  bundle of `@aws-amplifygen3/backend-client-js` v1.0.0, vendored so the page
+  needs no build step or CDN. To update it: `npm pack
+  @aws-amplifygen3/backend-client-js@<version>` and copy
+  `package/dist/umd/amplifygen3.js` over it.
+- `public/index.html` creates the client on every load (required for token
+  mode), shows Google/GitHub buttons when signed out, and gates the RSVP
+  form on `auth.getSession()`. Data calls go through
+  `backend.from('rsvps')`, which attaches the session token.
+- `migrations/20261208030000_require_auth_rsvps.sql`: adds `user_id text`
+  (`auth.uid()`), a unique `(class_slug, user_id)` index (one RSVP per user
+  per class), revokes anon insert, and grants `authenticated` select/insert/
+  update with own-row policies. Anon keeps select (public list).
+
+Setup the owner must do (in order — a deploy has to succeed first, so the
+backend URL exists):
+
+1. Deploy once and note the backend URL (`aws amplifygen3 backend info
+   --env preview`).
+2. Google Cloud Console → create an OAuth client (web app) with redirect URI
+   `<backend URL>/auth/callback/google`; note the client ID + secret.
+3. GitHub Settings → Developer settings → OAuth Apps → New OAuth App with
+   Authorization callback URL `<backend URL>/auth/callback/github`; note the
+   client ID + secret.
+4. Put the real client IDs in `amplify.jsonc` (replace the REPLACE_WITH_*
+   placeholders), and store the secrets per environment:
+   `printf %s "$GOOGLE_CLIENT_SECRET" | aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env preview`
+   (same for `GITHUB_CLIENT_SECRET`). A deploy fails with
+   `CONFIG_RETRIEVAL_FAILED` if a secret is missing.
+5. Deploy. Local testing: put the secrets in `.secrets/client_secrets.env`
+   (gitignored) and run `aws amplifygen3 local run`.
+
 ## Backend: AWS Amplify Gen 3 (only)
 
 RSVPs live in the Amplify backend — Postgres table `public.rsvps` — reached
@@ -41,6 +88,10 @@ update/delete grant is given, so rows can't be changed through the API.
   `local run`). Both values are safe in browser code.
 - `migrations/20261208010805_create_rsvps.sql` — the RSVP table + RLS
 - `migrations/20261208020000_add_class_slug.sql` — per-class RSVP scope
+- `migrations/20261208030000_require_auth_rsvps.sql` — sign-in required to
+  RSVP (user_id, own-row policies, one RSVP per user per class)
+- `public/amplifygen3.js` — vendored UMD bundle of
+  `@aws-amplifygen3/backend-client-js` v1.0.0 (sign-in + data API)
 - `amplify.jsonc` — app config (deploy build runs the inject script; output
   is `public/`)
 - `amplify.local.json` — local project id (gitignored upstream)

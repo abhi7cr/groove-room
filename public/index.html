@@ -58,6 +58,17 @@
     background: var(--gold); color: #171204; font-weight: 700; font-size: 1.05rem;
   }
   button[type="submit"]:disabled { opacity: .5; cursor: default; }
+  .auth-btn {
+    display: block; width: 100%; padding: 13px; border-radius: 12px; cursor: pointer;
+    font-weight: 700; font-size: 1rem; margin: 8px 0; border: 1px solid var(--line);
+  }
+  .auth-btn.google { background: #fff; color: #1f1f1f; }
+  .auth-btn.github { background: #24292f; color: #fff; }
+  .link-btn {
+    background: none; border: 0; padding: 0; color: var(--gold-bright);
+    font: inherit; cursor: pointer; text-decoration: underline;
+  }
+  #signin-msg { margin-top: 10px; font-weight: 600; color: #e57373; }
   #form-msg { margin-top: 10px; font-weight: 600; }
   #form-msg.ok { color: var(--green); }
   #form-msg.err { color: #e57373; }
@@ -124,7 +135,17 @@
     <section class="card">
       <h2>RSVP</h2>
       <p class="spots"><span id="spots-left">…</span></p>
-      <form id="rsvp-form">
+      <div id="signin-box">
+        <p style="margin-top:0">Sign in with Google or GitHub to save your spot — one RSVP per account.</p>
+        <button type="button" class="auth-btn google" id="signin-google">Continue with Google</button>
+        <button type="button" class="auth-btn github" id="signin-github">Continue with GitHub</button>
+        <p class="fine">Your name comes from your Google or GitHub account. The attendee list below is public — sign-in is only needed to RSVP.</p>
+        <p id="signin-msg" role="status"></p>
+      </div>
+      <div id="signedin-box" hidden>
+        <p style="margin:0">Signed in as <b id="signedin-name"></b> · <button type="button" class="link-btn" id="signout-btn">Sign out</button></p>
+      </div>
+      <form id="rsvp-form" hidden>
         <label for="name">Your name</label>
         <input type="text" id="name" name="name" required maxlength="80" placeholder="e.g. Priya S" autocomplete="name">
         <label class="check"><input type="checkbox" id="paid" name="paid"> I’ve paid $20 via Venmo</label>
@@ -172,6 +193,7 @@
 
 </div>
 
+<script src="/amplifygen3.js"></script>
 <script src="/backend-config.js"></script>
 <script>
 (function () {
@@ -179,8 +201,6 @@
   // The first entry is the latest class and is what "/" shows. To add a
   // class, add one entry here (newest first) — no backend change is needed
   // per class. The slug is the friendly name: song + dance style.
-  // Amplify serves this same index.html for every class path (spa_fallback),
-  // and the script below picks the class from the URL.
   var CLASSES = [
     {
       slug: 'midnight-trap-hip-hop',
@@ -257,24 +277,38 @@
 
   // RSVPs live in the Amplify backend (Postgres table public.rsvps) via the
   // Amplify data API (PostgREST), scoped to this class by class_slug.
-  // Requests carry only the publishable key, so they run as the `anon` role;
-  // the migrations grant anon select + insert and the RLS policies allow
-  // exactly that. No sign-in needed.
+  // Sign-in is required to RSVP: rows belong to the signed-in user
+  // (user_id = auth.uid()), one RSVP per user per class. The attendee list
+  // stays public to view — requests without a session run as `anon` and can
+  // only select. The client SDK attaches the session token automatically.
   var CAP = cls.cap;
   var API = (window.AMPLIFY_BACKEND_URL || '').replace(/\/$/, '');
   var KEY = window.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '';
   var listEl = document.getElementById('rsvp-list');
   var spotsEl = document.getElementById('spots-left');
   var msgEl = document.getElementById('form-msg');
+  var signinMsgEl = document.getElementById('signin-msg');
+  var signinBox = document.getElementById('signin-box');
+  var signedinBox = document.getElementById('signedin-box');
+  var signedinName = document.getElementById('signedin-name');
   var form = document.getElementById('rsvp-form');
   var submitBtn = document.getElementById('submit-btn');
 
-  if (!API || !KEY) {
+  if (!API || !KEY || !window.amplifygen3 || !window.amplifygen3.createClient) {
     listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
     spotsEl.textContent = CAP + ' spots total';
     submitBtn.disabled = true;
+    signinBox.hidden = true;
     return;
   }
+
+  // Create the client on every load: in token mode (deployed app) the
+  // backend first sends the browser to the root page, and the client there
+  // finishes the sign-in before opening the class URL.
+  var backend = window.amplifygen3.createClient(API, KEY);
+
+  var user = null;    // signed-in user { id, name, email } or null
+  var ownRsvp = null; // this user's RSVP row for this class, or null
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -282,31 +316,17 @@
     });
   }
 
-  async function api(path, opts) {
-    var res = await fetch(API + path, Object.assign({
-      headers: { 'apikey': KEY, 'Content-Type': 'application/json' }
-    }, opts || {}));
-    var body = null;
-    try { body = await res.json(); } catch (e) { /* empty body */ }
-    if (!res.ok) {
-      var err = new Error('API ' + res.status);
-      err.status = res.status; err.body = body;
-      throw err;
-    }
-    return body;
-  }
-
   async function loadList() {
-    var rows;
-    try {
-      rows = await api('/rest/rsvps?select=name,paid,created_at&class_slug=eq.' +
-        encodeURIComponent(cls.slug) + '&order=created_at.asc');
-    } catch (e) {
+    var res = await backend.from('rsvps')
+      .select('name,paid,created_at')
+      .eq('class_slug', cls.slug)
+      .order('created_at', { ascending: true });
+    if (res.error) {
       listEl.innerHTML = '<li>RSVP list is being set up — please check back shortly.</li>';
       spotsEl.textContent = CAP + ' spots total';
       return [];
     }
-    rows = rows || [];
+    var rows = res.data || [];
     var left = Math.max(0, CAP - rows.length);
     spotsEl.innerHTML = '<b>' + left + ' of ' + CAP + ' spots left</b> · ' + rows.length + ' RSVP' + (rows.length === 1 ? '' : 's');
     if (!rows.length) {
@@ -317,28 +337,111 @@
           '<span class="badge ' + (r.paid ? 'paid' : 'pending') + '">' + (r.paid ? 'Paid ✓' : 'Payment pending') + '</span></li>';
       }).join('');
     }
-    if (left <= 0) {
+    if (left <= 0 && !ownRsvp) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Class is full';
     }
     return rows;
   }
 
+  async function loadOwnRsvp() {
+    if (!user) return null;
+    var res = await backend.from('rsvps')
+      .select('name,paid')
+      .eq('class_slug', cls.slug)
+      .eq('user_id', user.id);
+    if (res.error || !res.data || !res.data.length) return null;
+    return res.data[0];
+  }
+
+  function showSignedIn() {
+    signinBox.hidden = true;
+    signedinBox.hidden = false;
+    form.hidden = false;
+    signedinName.textContent = user.name || user.email || 'you';
+    document.getElementById('name').value = (ownRsvp && ownRsvp.name) || user.name || '';
+    document.getElementById('paid').checked = !!(ownRsvp && ownRsvp.paid);
+    submitBtn.textContent = ownRsvp ? 'Update RSVP' : 'Save my RSVP';
+    submitBtn.disabled = false;
+    if (ownRsvp) {
+      msgEl.className = 'ok';
+      msgEl.textContent = 'You’re in for ' + cls.dateShort + ' — update below if anything changed.';
+    } else {
+      msgEl.className = '';
+      msgEl.textContent = '';
+    }
+  }
+
+  function showSignedOut() {
+    user = null;
+    ownRsvp = null;
+    signinBox.hidden = false;
+    signedinBox.hidden = true;
+    form.hidden = true;
+  }
+
+  async function refreshSession() {
+    var sess = null;
+    try {
+      var res = await backend.auth.getSession();
+      sess = res && res.data && res.data.session;
+    } catch (e) { sess = null; }
+    if (sess && sess.user) {
+      user = sess.user;
+      ownRsvp = await loadOwnRsvp();
+      showSignedIn();
+    } else {
+      showSignedOut();
+    }
+  }
+
+  async function signInWith(provider) {
+    signinMsgEl.textContent = '';
+    var res = await backend.auth.signIn.social({
+      provider: provider,
+      callbackURL: window.location.href.split('#')[0]
+    });
+    if (res && res.data && res.data.url) {
+      window.location.assign(res.data.url);
+    } else {
+      signinMsgEl.textContent = 'Could not start sign-in — please try again.';
+    }
+  }
+
+  document.getElementById('signin-google').addEventListener('click', function () { signInWith('google'); });
+  document.getElementById('signin-github').addEventListener('click', function () { signInWith('github'); });
+  document.getElementById('signout-btn').addEventListener('click', async function () {
+    try { await backend.auth.signOut(); } catch (e) { /* still reload */ }
+    window.location.reload();
+  });
+
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
+    if (!user) return;
     var name = document.getElementById('name').value.trim();
     var paid = document.getElementById('paid').checked;
     if (!name) return;
     submitBtn.disabled = true;
     msgEl.className = '';
     msgEl.textContent = 'Saving…';
-    try {
-      await api('/rest/rsvps', {
-        method: 'POST',
-        headers: { 'apikey': KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-        body: JSON.stringify({ name: name, paid: paid, class_slug: cls.slug })
-      });
-    } catch (e) {
+    var res;
+    if (ownRsvp) {
+      res = await backend.from('rsvps')
+        .update({ name: name, paid: paid })
+        .eq('user_id', user.id)
+        .eq('class_slug', cls.slug);
+    } else {
+      res = await backend.from('rsvps')
+        .insert({ name: name, paid: paid, class_slug: cls.slug, user_id: user.id });
+      if (res.error && /duplicate|unique/i.test(String((res.error && res.error.message) || ''))) {
+        // Already RSVP'd (e.g. from another tab): update instead.
+        res = await backend.from('rsvps')
+          .update({ name: name, paid: paid })
+          .eq('user_id', user.id)
+          .eq('class_slug', cls.slug);
+      }
+    }
+    if (res.error) {
       msgEl.className = 'err';
       msgEl.textContent = 'Could not save your RSVP — please try again.';
       submitBtn.disabled = false;
@@ -346,13 +449,16 @@
     }
     msgEl.className = 'ok';
     msgEl.textContent = 'You’re in! ' + (paid ? 'Thanks for paying — see you ' + cls.dateShort + '.' : 'Please pay $' + cls.price + ' via Venmo to lock your spot.');
-    form.reset();
+    ownRsvp = { name: name, paid: paid };
+    submitBtn.textContent = 'Update RSVP';
     submitBtn.disabled = false;
     await loadList();
   });
 
   loadList();
+  refreshSession();
 })();
+</script>
 </script>
 </body>
 </html>
