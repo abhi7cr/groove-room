@@ -622,6 +622,12 @@
     });
   }
 
+  // The list shows first names only (full names stay stored, for the
+  // owner's own reconciliation).
+  function firstName(name) {
+    return String(name || '').trim().split(/\s+/)[0] || '';
+  }
+
   async function loadList() {
     // Attendee names are private: signed-out visitors only get the count
     // (anon may select class_slug, not name — see the 050000 migration).
@@ -645,7 +651,7 @@
       listEl.innerHTML = '<li>No RSVPs yet — be the first.</li>';
     } else {
       listEl.innerHTML = rows.map(function (r) {
-        return '<li><span>' + esc(r.name) + '</span></li>';
+        return '<li><span>' + esc(firstName(r.name)) + '</span></li>';
       }).join('');
     }
     if (left <= 0 && !ownRsvp) {
