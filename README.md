@@ -49,7 +49,9 @@ How it works:
 - `migrations/20261208030000_require_auth_rsvps.sql`: adds `user_id text`
   (`auth.uid()`), a unique `(class_slug, user_id)` index (one RSVP per user
   per class), revokes anon insert, and grants `authenticated` select/insert/
-  update with own-row policies. Anon keeps select (public list).
+  update with own-row policies. Anon keeps only a `class_slug` select
+  (count only — the list went private in
+  `migrations/20261208050000_private_rsvp_list.sql`).
 
 Setup the owner must do (in order — a deploy has to succeed first, so the
 backend URL exists):
