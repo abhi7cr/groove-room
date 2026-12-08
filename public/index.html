@@ -142,6 +142,7 @@
     <section class="card">
       <h2>RSVP</h2>
       <p class="spots"><span id="spots-left">…</span></p>
+      <p class="fine" id="rsvp-note"></p>
       <div id="signin-box">
         <p style="margin-top:0">Sign in with Google to save your spot — one RSVP per account.</p>
         <button type="button" class="auth-btn google" id="signin-google">Continue with Google</button>
@@ -159,6 +160,10 @@
       </form>
       <h3 style="margin:18px 0 4px; font-size:1rem; color:var(--gold-bright)">Who’s in</h3>
       <ul id="rsvp-list"><li>Loading…</li></ul>
+      <div id="waitlist-section" hidden>
+        <h3 style="margin:18px 0 4px; font-size:1rem; color:var(--gold-bright)">Waitlist</h3>
+        <ul id="waitlist-list"></ul>
+      </div>
     </section>
   </div>
 
@@ -254,6 +259,11 @@
       posterAlt: 'The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle'
     }
   ];
+
+  // Waitlist: once a class fills its cap, this many more people can join
+  // the waitlist (first-come by RSVP time). No extra column — status is
+  // derived from created_at order on the class page.
+  var WAITLIST_CAP = 5;
 
   function findClass(slug) {
     for (var i = 0; i < CLASSES.length; i++) {
@@ -478,8 +488,16 @@
     document.querySelectorAll('.spots-count').forEach(function (el) {
       var c = findClass(el.getAttribute('data-slug'));
       if (!c) return;
-      var left = Math.max(0, c.cap - (counts[c.slug] || 0));
-      el.innerHTML = '<b>' + left + ' of ' + c.cap + ' spots left</b>';
+      var taken = counts[c.slug] || 0;
+      var left = Math.max(0, c.cap - taken);
+      if (left > 0) {
+        el.innerHTML = '<b>' + left + ' of ' + c.cap + ' spots left</b>';
+      } else {
+        var wl = Math.max(0, WAITLIST_CAP - Math.max(0, taken - c.cap));
+        el.innerHTML = wl > 0
+          ? '<b>Class full · ' + wl + ' waitlist spot' + (wl === 1 ? '' : 's') + ' left</b>'
+          : '<b>Class &amp; waitlist full</b>';
+      }
     });
   }
 
@@ -593,6 +611,8 @@
   // session token automatically.
   var CAP = cls.cap;
   var listEl = document.getElementById('rsvp-list');
+  var waitlistSection = document.getElementById('waitlist-section');
+  var waitlistListEl = document.getElementById('waitlist-list');
   var spotsEl = document.getElementById('spots-left');
   var msgEl = document.getElementById('form-msg');
   var signinMsgEl = document.getElementById('signin-msg');
@@ -631,7 +651,9 @@
   async function loadList() {
     // Attendee names are private: signed-out visitors only get the count
     // (anon may select class_slug, not name — see the 050000 migration).
-    var cols = user ? 'name,created_at' : 'class_slug';
+    // Waitlist is derived from order, not a column: the first CAP rows by
+    // created_at are in, the next WAITLIST_CAP are waitlisted.
+    var cols = user ? 'name,created_at,user_id' : 'class_slug';
     var q = backend.from('rsvps')
       .select(cols)
       .eq('class_slug', cls.slug);
@@ -643,20 +665,57 @@
       return [];
     }
     var rows = res.data || [];
-    var left = Math.max(0, CAP - rows.length);
-    spotsEl.innerHTML = '<b>' + left + ' of ' + CAP + ' spots left</b> · ' + rows.length + ' RSVP' + (rows.length === 1 ? '' : 's');
+    var total = rows.length;
+    var waitlisted = Math.max(0, total - CAP);
+    var waitlistLeft = Math.max(0, WAITLIST_CAP - waitlisted);
+    if (total < CAP) {
+      spotsEl.innerHTML = '<b>' + (CAP - total) + ' of ' + CAP + ' spots left</b> · ' + total + ' RSVP' + (total === 1 ? '' : 's');
+    } else if (waitlistLeft > 0) {
+      spotsEl.innerHTML = '<b>Class is full</b> · ' + total + ' RSVPs · ' + waitlistLeft + ' of ' + WAITLIST_CAP + ' waitlist spots left';
+    } else {
+      spotsEl.innerHTML = '<b>Class &amp; waitlist are full</b> · ' + total + ' RSVPs';
+    }
+    var noteEl = document.getElementById('rsvp-note');
+    if (total < CAP) {
+      noteEl.textContent = '';
+    } else if (waitlistLeft > 0) {
+      noteEl.textContent = 'Class is full — join the waitlist below. If a spot opens, Abhi will reach out on WhatsApp.';
+    } else {
+      noteEl.textContent = 'Class and waitlist are full.';
+    }
     if (!user) {
       listEl.innerHTML = '<li>Attendee names are private — sign in with Google to see who’s coming.</li>';
-    } else if (!rows.length) {
+      waitlistSection.hidden = true;
+    } else if (!total) {
       listEl.innerHTML = '<li>No RSVPs yet — be the first.</li>';
+      waitlistSection.hidden = true;
     } else {
-      listEl.innerHTML = rows.map(function (r) {
+      var confirmed = rows.slice(0, CAP);
+      var waitlist = rows.slice(CAP, CAP + WAITLIST_CAP);
+      listEl.innerHTML = confirmed.map(function (r) {
         return '<li><span>' + esc(firstName(r.name)) + '</span></li>';
       }).join('');
+      if (waitlist.length) {
+        waitlistSection.hidden = false;
+        waitlistListEl.innerHTML = waitlist.map(function (r) {
+          return '<li><span>' + esc(firstName(r.name)) + '</span></li>';
+        }).join('');
+      } else {
+        waitlistSection.hidden = true;
+      }
     }
-    if (left <= 0 && !ownRsvp) {
+    if (ownRsvp) {
+      submitBtn.textContent = 'Update RSVP';
+      submitBtn.disabled = false;
+    } else if (total < CAP) {
+      submitBtn.textContent = 'Save my RSVP';
+      submitBtn.disabled = false;
+    } else if (waitlistLeft > 0) {
+      submitBtn.textContent = 'Join waitlist';
+      submitBtn.disabled = false;
+    } else {
+      submitBtn.textContent = 'Class & waitlist are full';
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Class is full';
     }
     return rows;
   }
@@ -682,7 +741,7 @@
     submitBtn.disabled = false;
     if (ownRsvp) {
       msgEl.className = 'ok';
-      msgEl.textContent = 'You’re in for ' + cls.dateShort + ' — update below if anything changed.';
+      msgEl.textContent = 'You’re on the list for ' + cls.dateShort + ' — update below if anything changed.';
     } else {
       msgEl.className = '';
       msgEl.textContent = '';
@@ -761,11 +820,17 @@
       return;
     }
     msgEl.className = 'ok';
-    msgEl.textContent = 'You’re in! See you ' + cls.dateShort + '.';
     ownRsvp = { name: name };
+    var rows = await loadList();
+    var idx = -1;
+    rows.forEach(function (r, i) { if (r.user_id === user.id) idx = i; });
+    if (idx >= 0 && idx + 1 > CAP) {
+      msgEl.textContent = 'You’re on the waitlist — position ' + (idx + 1 - CAP) + ' of ' + WAITLIST_CAP + '. If a spot opens, Abhi will reach out on WhatsApp.';
+    } else {
+      msgEl.textContent = 'You’re in! See you ' + cls.dateShort + '.';
+    }
     submitBtn.textContent = 'Update RSVP';
     submitBtn.disabled = false;
-    await loadList();
   });
 
   // Session first (loadList branches on it: names only when signed in),

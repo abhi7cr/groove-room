@@ -21,6 +21,15 @@ per class. RSVPs are scoped by `class_slug`
 (`migrations/20261208020000_add_class_slug.sql`); the page filters the list
 by the class in the URL and writes `class_slug` on insert.
 
+## Waitlist
+
+When a class fills its cap (25), up to 5 more people can join the waitlist
+(30 total). No extra column: status is derived from RSVP order — the first
+25 by `created_at` are in, the rest are waitlisted, and if someone cancels
+the next waitlisted person moves up automatically. The class page shows the
+waitlist under its own heading and tells a new joiner their position; the
+workshops list shows waitlist spots left once a class is full.
+
 ## Sign-in required to RSVP (Google / GitHub)
 
 RSVPs require signing in with Google or GitHub, through Amplify Gen 3
