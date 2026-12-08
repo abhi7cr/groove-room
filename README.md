@@ -6,6 +6,15 @@ the count is public; payment is handled in WhatsApp, not on the site), and Abhi'
 spots — note the All That Dance booking is a Large Group Rental for 11–20
 people, so 25 needs confirming with the studio.
 
+## Favicon & link previews
+
+`public/favicon.png` (512×512) and `public/apple-touch-icon.png` (180×180)
+are resized from the Groove Room studio photo (`public/home-photo.jpg`).
+The page head links both and sets Open Graph + Twitter Card tags with
+`home-photo.jpg` (640×640) as the share image, so pasting the site link in
+WhatsApp/iMessage shows the photo. The tags are static — every class path
+shares the same preview image.
+
 ## One URL per class
 
 Each class has its own URL and its own RSVP list, named after the song and
