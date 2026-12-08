@@ -198,7 +198,8 @@
     <section class="card">
       <h2>About The Groove Room</h2>
       <p style="margin-top:0">Dance classes, workshops &amp; 1:1 coaching in Seattle. All levels welcome.</p>
-      <p style="margin-bottom:0">Each workshop is built around one song — learn the choreo, then dance it together. Styles include hip hop, house, popping &amp; locking. <a href="/workshops" style="color:var(--gold-bright)">See upcoming workshops →</a></p>
+      <p>Safe and fun space to explore various street dance styles including Hiphop, House and more 🙂</p>
+      <p style="margin-bottom:0"><a id="upcoming-link" href="/workshops" style="color:var(--gold-bright)">See upcoming workshops →</a></p>
     </section>
   </div>
 
@@ -325,6 +326,23 @@
     loadWorkshopCounts();
   }
 
+  // About page: link to the next upcoming workshop (falls back to the
+  // workshops list when there is none scheduled).
+  function renderUpcomingLink() {
+    var link = document.getElementById('upcoming-link');
+    if (!link) return;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var next = null;
+    CLASSES.forEach(function (c) {
+      if (new Date(c.date + 'T00:00:00') < today) return;
+      if (!next || c.date < next.date) next = c;
+    });
+    if (next) {
+      link.href = '/workshops/' + next.slug;
+      link.textContent = 'Upcoming workshop: ' + next.dateShort + ' — ' + next.title + ' →';
+    }
+  }
+
   async function loadWorkshopCounts() {
     var backend = getBackend();
     if (!backend) return;
@@ -364,6 +382,7 @@
     showView(aboutEl);
     document.title = 'The Groove Room — About';
     subtitleEl.textContent = 'About';
+    renderUpcomingLink();
     return;
   }
 
