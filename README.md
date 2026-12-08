@@ -1,8 +1,8 @@
 # Groove Room — Dec 12 workshop page
 
 One-page site for the Dec 12 hip-hop choreo workshop: event details + poster,
-Pay $20 via Venmo button, RSVP form + live RSVP list with paid status, and
-Abhi's bio (from github.com/abhi7cr/Abhi-Bio). The Dec 12 class caps at 25
+RSVP form + live RSVP list (names only — payment is handled in WhatsApp, not
+on the site), and Abhi's bio (from github.com/abhi7cr/Abhi-Bio). The Dec 12 class caps at 25
 spots — note the All That Dance booking is a Large Group Rental for 11–20
 people, so 25 needs confirming with the studio.
 
@@ -19,8 +19,7 @@ To add a class, add one entry to the `CLASSES` list at the top of
 `public/index.html` (newest first) and push — no backend change is needed
 per class. RSVPs are scoped by `class_slug`
 (`migrations/20261208020000_add_class_slug.sql`); the page filters the list
-by the class in the URL and writes `class_slug` on insert. The Venmo note is
-per class too, so payments reconcile per class.
+by the class in the URL and writes `class_slug` on insert.
 
 ## Sign-in required to RSVP (Google / GitHub)
 
@@ -129,12 +128,10 @@ Notes:
 - `db lint` warns about the anon insert policy (`check (true)`); that is
   intentional for this public signup list.
 
-## Payment caveat
+## Payment
 
-The Venmo button uses the prefilled link
-`https://venmo.com/abhi7cr?txn=pay&amount=20&note=Groove+Room+Dec+12`.
-Venmo no longer documents this format — it fills in $20 + note on phones with
-the Venmo app, but test it on a phone before sharing; the plain profile link
-`https://venmo.com/abhi7cr` is the fallback on the page. Venmo personal
-accounts have no webhooks, so paid status on the RSVP list is self-reported
-and must be reconciled against Venmo transactions by hand.
+Payment is not on the site: Abhi collects the $20 in WhatsApp (Venmo
+@abhi7cr) and reconciles against his Venmo transactions by hand. The site
+only records RSVPs — names and spots left. The `paid` column in the `rsvps`
+table is unused since the payment section was removed; it can be dropped in
+a future migration if desired.

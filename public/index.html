@@ -14,9 +14,7 @@
     --text: #f2ead8;
     --muted: #b8ab90;
     --line: #3a2f1e;
-    --venmo: #3d95ce;
     --green: #4caf7d;
-    --amber: #e8a33d;
   }
   * { box-sizing: border-box; }
   body {
@@ -49,12 +47,6 @@
   .details li { padding: 6px 0; border-bottom: 1px solid var(--line); }
   .details li:last-child { border-bottom: 0; }
   .details b { color: var(--gold-bright); font-weight: 600; }
-  .pay-btn {
-    display: block; text-align: center; text-decoration: none;
-    background: var(--venmo); color: #fff; font-weight: 700; font-size: 1.15rem;
-    padding: 15px 20px; border-radius: 12px; margin: 12px 0 8px;
-  }
-  .pay-btn:active { opacity: .85; }
   .fine { font-size: .85rem; color: var(--muted); }
   .fine a { color: var(--gold-bright); }
   label { display: block; font-weight: 600; margin: 12px 0 4px; }
@@ -62,8 +54,6 @@
     width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
     background: #14100a; color: var(--text); font-size: 1rem;
   }
-  .check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; font-weight: 500; }
-  .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--gold); }
   button[type="submit"] {
     width: 100%; padding: 14px; border: 0; border-radius: 12px; cursor: pointer;
     background: var(--gold); color: #171204; font-weight: 700; font-size: 1.05rem;
@@ -91,12 +81,6 @@
     padding: 9px 2px; border-bottom: 1px solid var(--line);
   }
   #rsvp-list li:last-child { border-bottom: 0; }
-  .badge {
-    font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
-    white-space: nowrap;
-  }
-  .badge.paid { background: rgba(76,175,125,.18); color: var(--green); }
-  .badge.pending { background: rgba(232,163,61,.16); color: var(--amber); }
   .bio-photo { width: 100%; max-width: 320px; border-radius: 12px; display: block; margin: 0 auto 14px; }
   .bio h3 { color: var(--gold-bright); margin: 18px 0 6px; font-size: 1.05rem; }
   .bio ul { margin: 6px 0; padding-left: 20px; }
@@ -152,13 +136,6 @@
     </section>
 
     <section class="card">
-      <h2 id="pay-heading">Pay $20 via Venmo</h2>
-      <p style="margin-top:0">Tap below — Venmo opens with the $20 and the note already filled in. Just confirm.</p>
-      <a class="pay-btn" id="pay-btn" href="https://venmo.com/abhi7cr?txn=pay&amp;amount=20&amp;note=Groove+Room+Dec+12">Pay $20 with Venmo</a>
-      <p class="fine">Paying to <b>@abhi7cr</b>. The prefilled link works on phones with the Venmo app — please check the amount ($20) and note (“Groove Room Dec 12”) before confirming. If the button only opens the profile, pay $20 to @abhi7cr manually: <a href="https://venmo.com/abhi7cr">venmo.com/abhi7cr</a>.</p>
-    </section>
-
-    <section class="card">
       <h2>RSVP</h2>
       <p class="spots"><span id="spots-left">…</span></p>
       <div id="signin-box">
@@ -173,13 +150,11 @@
       <form id="rsvp-form" hidden>
         <label for="name">Your name</label>
         <input type="text" id="name" name="name" required maxlength="80" placeholder="e.g. Priya S" autocomplete="name">
-        <label class="check"><input type="checkbox" id="paid" name="paid"> I’ve paid $20 via Venmo</label>
         <button type="submit" id="submit-btn">Save my RSVP</button>
         <p id="form-msg" role="status"></p>
       </form>
       <h3 style="margin:18px 0 4px; font-size:1rem; color:var(--gold-bright)">Who’s in</h3>
       <ul id="rsvp-list"><li>Loading…</li></ul>
-      <p class="fine">Payment status here is self-reported — Venmo doesn’t confirm payments to this page automatically. Abhi checks paid names against his Venmo transactions.</p>
     </section>
   </div>
 
@@ -272,8 +247,7 @@
       price: 20,
       cap: 25,
       poster: '/poster.webp',
-      posterAlt: 'The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle',
-      venmoNote: 'Groove Room Dec 12'
+      posterAlt: 'The Groove Room workshop poster — Saturday, Dec 12, All That Dance, Seattle'
     }
   ];
 
@@ -455,11 +429,6 @@
   document.getElementById('class-song').textContent = cls.song;
   document.getElementById('class-price').textContent =
     '$' + cls.price + ' per person · limited to ' + cls.cap + ' spots';
-  document.getElementById('pay-heading').textContent = 'Pay $' + cls.price + ' via Venmo';
-  var payBtn = document.getElementById('pay-btn');
-  payBtn.textContent = 'Pay $' + cls.price + ' with Venmo';
-  payBtn.href = 'https://venmo.com/abhi7cr?txn=pay&amount=' + cls.price +
-    '&note=' + encodeURIComponent(cls.venmoNote);
 
   // Dedicated link for this class (canonical class URL, even on "/").
   var classUrl = window.location.origin + '/workshops/' + cls.slug;
@@ -569,7 +538,7 @@
 
   async function loadList() {
     var res = await backend.from('rsvps')
-      .select('name,paid,created_at')
+      .select('name,created_at')
       .eq('class_slug', cls.slug)
       .order('created_at', { ascending: true });
     if (res.error) {
@@ -584,8 +553,7 @@
       listEl.innerHTML = '<li>No RSVPs yet — be the first.</li>';
     } else {
       listEl.innerHTML = rows.map(function (r) {
-        return '<li><span>' + esc(r.name) + '</span>' +
-          '<span class="badge ' + (r.paid ? 'paid' : 'pending') + '">' + (r.paid ? 'Paid ✓' : 'Payment pending') + '</span></li>';
+        return '<li><span>' + esc(r.name) + '</span></li>';
       }).join('');
     }
     if (left <= 0 && !ownRsvp) {
@@ -598,7 +566,7 @@
   async function loadOwnRsvp() {
     if (!user) return null;
     var res = await backend.from('rsvps')
-      .select('name,paid')
+      .select('name')
       .eq('class_slug', cls.slug)
       .eq('user_id', user.id);
     if (res.error || !res.data || !res.data.length) return null;
@@ -613,7 +581,6 @@
     showTopbarPhoto();
     signedinName.textContent = user.name || user.email || 'you';
     document.getElementById('name').value = (ownRsvp && ownRsvp.name) || user.name || '';
-    document.getElementById('paid').checked = !!(ownRsvp && ownRsvp.paid);
     submitBtn.textContent = ownRsvp ? 'Update RSVP' : 'Save my RSVP';
     submitBtn.disabled = false;
     if (ownRsvp) {
@@ -674,7 +641,6 @@
     ev.preventDefault();
     if (!user) return;
     var name = document.getElementById('name').value.trim();
-    var paid = document.getElementById('paid').checked;
     if (!name) return;
     submitBtn.disabled = true;
     msgEl.className = '';
@@ -682,16 +648,16 @@
     var res;
     if (ownRsvp) {
       res = await backend.from('rsvps')
-        .update({ name: name, paid: paid })
+        .update({ name: name })
         .eq('user_id', user.id)
         .eq('class_slug', cls.slug);
     } else {
       res = await backend.from('rsvps')
-        .insert({ name: name, paid: paid, class_slug: cls.slug, user_id: user.id });
+        .insert({ name: name, class_slug: cls.slug, user_id: user.id });
       if (res.error && /duplicate|unique/i.test(String((res.error && res.error.message) || ''))) {
         // Already RSVP'd (e.g. from another tab): update instead.
         res = await backend.from('rsvps')
-          .update({ name: name, paid: paid })
+          .update({ name: name })
           .eq('user_id', user.id)
           .eq('class_slug', cls.slug);
       }
@@ -703,8 +669,8 @@
       return;
     }
     msgEl.className = 'ok';
-    msgEl.textContent = 'You’re in! ' + (paid ? 'Thanks for paying — see you ' + cls.dateShort + '.' : 'Please pay $' + cls.price + ' via Venmo to lock your spot.');
-    ownRsvp = { name: name, paid: paid };
+    msgEl.textContent = 'You’re in! See you ' + cls.dateShort + '.';
+    ownRsvp = { name: name };
     submitBtn.textContent = 'Update RSVP';
     submitBtn.disabled = false;
     await loadList();
